@@ -14,6 +14,46 @@ sys.path.insert(0, PROJECT_ROOT)
 
 DEFAULT_API_URL = "https://192.168.5.157:8000/api/jobs/"
 DEFAULT_JSON_PATH = os.path.join(PROJECT_ROOT, "data", "erp_jobs.json")
+DEFAULT_INSPECTION_PATH = os.path.join(PROJECT_ROOT, "data", "inspection.json")
+
+# Department, Template and QAP metadata
+DEPARTMENTS = {
+    "Marine Survey": {
+        "id": 2,
+        "name": "Marine Survey",
+        "code": "L",
+        "template": "Marine_Survey_Template_v1",
+        "qap": "/qap/templates/marine_survey_qap.pdf",
+    },
+    "Equipment Maintenance": {
+        "id": 3,
+        "name": "Equipment Maintenance",
+        "code": "H",
+        "template": "Equipment_Maintenance_Template_v1",
+        "qap": "/qap/templates/equipment_maintenance_qap.pdf",
+    },
+    "Manufacturing QC": {
+        "id": 4,
+        "name": "Manufacturing QC",
+        "code": "E",
+        "template": "Manufacturing_QC_Template_v1",
+        "qap": "/qap/templates/manufacturing_qc_qap.pdf",
+    },
+    "Wind Turbine": {
+        "id": 5,
+        "name": "Wind Turbine",
+        "code": "W",
+        "template": "Wind_Turbine_Template_v1",
+        "qap": "/qap/templates/wind_turbine_qap.pdf",
+    },
+    "Material Receipt": {
+        "id": 6,
+        "name": "Material Inspection",
+        "code": "M",
+        "template": "Material_Receipt_Template_v1",
+        "qap": "/qap/templates/material_receipt_qap.pdf",
+    },
+}
 
 # Realistic ERP Reference Data for Industrial Quality Inspection
 AGENCIES = [
@@ -183,16 +223,36 @@ def generate_simulated_erp_job(
     seq = job_seq or random.randint(1000, 9999)
     today = datetime.now()
     start_date = (today + timedelta(days=random.randint(0, 5))).strftime("%Y-%m-%d")
+    dept_info = DEPARTMENTS.get(selected_type, {})
+    agency = random.choice(AGENCIES)
+    stage = random.choice(STAGES)
+    level = random.choice(LEVELS)
 
+    job_num = f"ERP-JOB-{datetime.now().year}-{seq}"
     base_job = {
-        "job_no": f"ERP-JOB-{datetime.now().year}-{seq}",
+        "job_no": job_num,
+        "jobNo": job_num,
         "job_description": "",
-        "inspection_agency": random.choice(AGENCIES),
+        "jobDescription": "",
+        "inspection_agency": agency,
+        "inspectionAgency": agency,
         "inspection_type": selected_type,
+        "inspectionType": selected_type,
         "inspection_start_date": start_date,
+        "inspectionStartDate": start_date,
         "remarks": "",
-        "inspection_stage": random.choice(STAGES),
-        "level": random.choice(LEVELS),
+        "inspection_stage": stage,
+        "inspectionStage": stage,
+        "level": level,
+        "department_id": dept_info.get("id"),
+        "departmentId": dept_info.get("id"),
+        "department_name": dept_info.get("name"),
+        "departmentName": dept_info.get("name"),
+        "department_code": dept_info.get("code"),
+        "template_name": dept_info.get("template"),
+        "templateName": dept_info.get("template"),
+        "qap_file_path": dept_info.get("qap"),
+        "qapFilePath": dept_info.get("qap"),
         "source": "ERP_SIMULATOR",
         "created_at": datetime.now(timezone.utc).isoformat(),
         "status": "QUEUED",
@@ -200,14 +260,20 @@ def generate_simulated_erp_job(
 
     if selected_type == "Manufacturing QC":
         sample = random.choice(MANUFACTURING_DATA)
+        lot = f"{sample['lot_prefix']}{random.randint(100, 999)}"
         base_job.update(
             {
                 "job_description": sample["desc"],
+                "jobDescription": sample["desc"],
                 "remarks": sample["remark"],
-                "lot_no": f"{sample['lot_prefix']}{random.randint(100, 999)}",
+                "lot_no": lot,
+                "lotNo": lot,
                 "part_no": sample["part_no"],
+                "partNo": sample["part_no"],
                 "part_description": sample["part_desc"],
+                "partDescription": sample["part_desc"],
                 "factory_location": sample["location"],
+                "factoryLocation": sample["location"],
             }
         )
 
@@ -216,38 +282,55 @@ def generate_simulated_erp_job(
         base_job.update(
             {
                 "job_description": sample["desc"],
+                "jobDescription": sample["desc"],
                 "remarks": sample["remark"],
                 "equipment_name": sample["eq_name"],
+                "equipmentName": sample["eq_name"],
                 "serial_no": sample["sn"],
+                "serialNo": sample["sn"],
                 "defect_description": sample["defect"],
+                "defectDescription": sample["defect"],
                 "maintenance_type": sample["maint_type"],
+                "maintenanceType": sample["maint_type"],
             }
         )
 
     elif selected_type == "Marine Survey":
         sample = random.choice(MARINE_DATA)
         end_date = (today + timedelta(days=random.randint(7, 20))).strftime("%Y-%m-%d")
+        srv_no = f"{sample['survey_no']}-{random.randint(10, 99)}"
         base_job.update(
             {
                 "job_description": sample["desc"],
+                "jobDescription": sample["desc"],
                 "remarks": sample["remark"],
                 "vessel_name": sample["vessel"],
+                "vesselName": sample["vessel"],
                 "survey_type": sample["survey_type"],
-                "survey_no": f"{sample['survey_no']}-{random.randint(10, 99)}",
+                "surveyType": sample["survey_type"],
+                "survey_no": srv_no,
+                "surveyNo": srv_no,
                 "survey_date_end": end_date,
+                "surveyDateEnd": end_date,
                 "survey_location": sample["survey_loc"],
+                "surveyLocation": sample["survey_loc"],
                 "surveyor_name": sample["surveyor"],
+                "surveyorName": sample["surveyor"],
             }
         )
 
     elif selected_type == "Wind Turbine":
         sample = random.choice(TURBINE_DATA)
+        t_id = f"{sample['turbine_id']}-{random.randint(1, 9)}"
         base_job.update(
             {
                 "job_description": sample["desc"],
+                "jobDescription": sample["desc"],
                 "remarks": sample["remark"],
-                "turbine_id": f"{sample['turbine_id']}-{random.randint(1, 9)}",
+                "turbine_id": t_id,
+                "turbineId": t_id,
                 "turbine_location": sample["location"],
+                "turbineLocation": sample["location"],
             }
         )
 
@@ -256,9 +339,12 @@ def generate_simulated_erp_job(
         base_job.update(
             {
                 "job_description": sample["desc"],
+                "jobDescription": sample["desc"],
                 "remarks": sample["remark"],
                 "supplier_name": sample["supplier"],
+                "supplierName": sample["supplier"],
                 "purchase_order": sample["po"],
+                "purchaseOrder": sample["po"],
             }
         )
 
@@ -285,6 +371,24 @@ def save_jobs_to_json(jobs: List[Dict[str, Any]], filepath: str = DEFAULT_JSON_P
         json.dump(merged, f, indent=2)
 
     return filepath
+
+
+def generate_inspection_json(
+    inspection_type: str = "Manufacturing QC", output_path: str = DEFAULT_INSPECTION_PATH
+) -> Dict[str, Any]:
+    """
+    Generate and save a complete inspection JSON with all required fields:
+    Department ID, Department Name, Template Name, QAP file path, and additional job field values.
+    """
+    os.makedirs(os.path.dirname(output_path), exist_ok=True)
+    job = generate_simulated_erp_job(inspection_type=inspection_type, job_seq=4001)
+    job["status"] = "COMPLETED"
+    job["source"] = "VERISURE_DIGITALQC_FORM"
+
+    with open(output_path, "w", encoding="utf-8") as f:
+        json.dump(job, f, indent=2)
+
+    return job
 
 
 def push_job_to_verisure(job_data: Dict[str, Any], api_url: str = DEFAULT_API_URL) -> Dict[str, Any]:
@@ -441,6 +545,13 @@ def main():
     saved_path = save_jobs_to_json(jobs_to_process, args.output)
     print(f"\n[SUCCESS] Generated {len(jobs_to_process)} ERP Job(s).")
     print(f"[STORED]  Data saved to JSON: {os.path.abspath(saved_path)}")
+
+    # Generate and save inspection.json
+    insp_job = generate_inspection_json(
+        inspection_type=args.type if args.type else "Manufacturing QC",
+        output_path=DEFAULT_INSPECTION_PATH
+    )
+    print(f"[STORED]  Complete Inspection JSON generated: {os.path.abspath(DEFAULT_INSPECTION_PATH)}")
 
     # Display sample preview
     print("\n--- Sample Generated ERP Payload (JSON) ---")

@@ -1,8 +1,8 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, BehaviorSubject, of } from 'rxjs';
-import { catchError, tap } from 'rxjs/operators';
-import { InspectionJob, InspectionType, ApiResponse } from '../models/job.model';
+import { catchError, tap, map } from 'rxjs/operators';
+import { InspectionJob, InspectionType, ApiResponse, FieldConfig, INSPECTION_METADATA, DepartmentMetadata } from '../models/job.model';
 
 @Injectable({
   providedIn: 'root'
@@ -41,6 +41,132 @@ export class JobService {
   }
 
   /**
+   * Fetch complete dynamic configuration from config.json:
+   * Dynamic inspection types, their dynamic fields, and department metadata.
+   */
+  public getAppConfig(): Observable<{
+    inspectionTypes: string[];
+    fields: FieldConfig[];
+    metadata: Record<string, DepartmentMetadata>;
+  }> {
+    return this.http.get<any>('assets/config.json').pipe(
+      map(res => this.parseAppConfig(res)),
+      catchError(err => {
+        console.warn('Could not load assets/config.json, trying config.json', err);
+        return this.http.get<any>('config.json').pipe(
+          map(res => this.parseAppConfig(res)),
+          catchError(err2 => {
+            console.error('Failed to load config.json', err2);
+            return of({
+              inspectionTypes: [
+                'Manufacturing QC',
+                'Equipment Maintenance',
+                'Marine Survey',
+                'Wind Turbine',
+                'Material Receipt'
+              ],
+              fields: [],
+              metadata: { ...INSPECTION_METADATA }
+            });
+          })
+        );
+      })
+    );
+  }
+
+  /**
+   * Fetch additional field definitions from config.json.
+   */
+  public getFieldConfigs(): Observable<FieldConfig[]> {
+    return this.getAppConfig().pipe(map(cfg => cfg.fields));
+  }
+
+  private parseAppConfig(res: any): {
+    inspectionTypes: string[];
+    fields: FieldConfig[];
+    metadata: Record<string, DepartmentMetadata>;
+  } {
+    const inspectionTypes: string[] = [];
+    const fields: FieldConfig[] = [];
+    const metadata: Record<string, DepartmentMetadata> = { ...INSPECTION_METADATA };
+
+    if (!res || typeof res !== 'object') {
+      return {
+        inspectionTypes: Object.keys(INSPECTION_METADATA),
+        fields: [],
+        metadata
+      };
+    }
+
+    // 1. Explicit inspectionTypes list
+    if (Array.isArray(res.inspectionTypes)) {
+      res.inspectionTypes.forEach((t: any) => {
+        const typeName = typeof t === 'string' ? t : t?.name;
+        if (typeName && !inspectionTypes.includes(typeName)) {
+          inspectionTypes.push(typeName);
+        }
+      });
+    }
+
+    // 2. Discover inspection types and fields from config keys
+    for (const [key, value] of Object.entries(res)) {
+      if (['inspectionTypes', 'common', 'all', 'fields', 'additionalFields'].includes(key)) {
+        continue;
+      }
+
+      if (!inspectionTypes.includes(key)) {
+        inspectionTypes.push(key);
+      }
+
+      const safeKey = key.replace(/\s+/g, '_');
+      if (Array.isArray(value)) {
+        value.forEach((field: any) => {
+          if (field && typeof field === 'object') {
+            fields.push({
+              ...field,
+              inspectionType: field.inspectionType || key
+            });
+          }
+        });
+        if (!metadata[key]) {
+          metadata[key] = {
+            departmentId: inspectionTypes.length + 1,
+            departmentName: key,
+            departmentCode: key.charAt(0).toUpperCase(),
+            templateName: `${safeKey}_Template_v1`,
+            qapFilePath: `/qap/templates/${safeKey.toLowerCase()}_qap.pdf`
+          };
+        }
+      } else if (value && typeof value === 'object') {
+        const item = value as any;
+        metadata[key] = {
+          departmentId: item.departmentId ?? (inspectionTypes.length + 1),
+          departmentName: item.departmentName || key,
+          departmentCode: item.departmentCode || key.charAt(0).toUpperCase(),
+          templateName: item.templateName || `${safeKey}_Template_v1`,
+          qapFilePath: item.qapFilePath || `/qap/templates/${safeKey.toLowerCase()}_qap.pdf`
+        };
+        if (Array.isArray(item.fields)) {
+          item.fields.forEach((field: any) => {
+            if (field && typeof field === 'object') {
+              fields.push({
+                ...field,
+                inspectionType: field.inspectionType || key
+              });
+            }
+          });
+        }
+      }
+    }
+
+    if (inspectionTypes.length === 0) {
+      inspectionTypes.push(...Object.keys(INSPECTION_METADATA));
+    }
+
+    return { inspectionTypes, fields, metadata };
+  }
+
+  /**
    * Fetch saved ERP jobs from backend API.
    */
     public fetchBackendJobs(): Observable<InspectionJob[]> {
@@ -71,6 +197,7 @@ export class JobService {
     ];
 
     this.saveLocalJobs(updated);
+    this.saveLocalInspection(job);
     this.jobsSubject.next(updated);
 
     // Send to FastAPI backend
@@ -107,6 +234,23 @@ export class JobService {
     }
   }
 
+  public saveLocalInspection(inspection: InspectionJob): void {
+    try {
+      localStorage.setItem('verisure_inspection_json', JSON.stringify(inspection, null, 2));
+    } catch (e) {
+      console.error('Failed to write inspection to localStorage', e);
+    }
+  }
+
+  public getLocalInspection(): InspectionJob | null {
+    try {
+      const stored = localStorage.getItem('verisure_inspection_json');
+      return stored ? JSON.parse(stored) : null;
+    } catch {
+      return null;
+    }
+  }
+
   /**
    * Returns simulated ERP data for the given inspection type.
    */
@@ -114,9 +258,23 @@ export class JobService {
     const today = new Date().toISOString().split('T')[0];
     const futureDate = new Date(Date.now() + 10 * 86400000).toISOString().split('T')[0];
     const randNum = Math.floor(1000 + Math.random() * 9000);
+    const meta = INSPECTION_METADATA[type];
+
+    const baseMeta = {
+      departmentId: meta?.departmentId,
+      department_id: meta?.departmentId,
+      departmentName: meta?.departmentName,
+      department_name: meta?.departmentName,
+      departmentCode: meta?.departmentCode,
+      templateName: meta?.templateName,
+      template_name: meta?.templateName,
+      qapFilePath: meta?.qapFilePath,
+      qap_file_path: meta?.qapFilePath
+    };
 
     const mocks: Record<InspectionType, Partial<InspectionJob>> = {
       'Manufacturing QC': {
+        ...baseMeta,
         jobNo: `ERP-JOB-2026-${randNum}`,
         jobDescription: 'Automotive Transmission Planetary Gearset Audit',
         inspectionAgency: 'VeriSure In-House QA',
@@ -131,6 +289,7 @@ export class JobService {
         factoryLocation: 'Banglore'
       },
       'Equipment Maintenance': {
+        ...baseMeta,
         jobNo: `ERP-JOB-2026-${randNum}`,
         jobDescription: '5-Axis CNC Milling Center Spindle Overhaul',
         inspectionAgency: 'TUV Rheinland',
@@ -145,6 +304,7 @@ export class JobService {
         maintenanceType: 'Repair'
       },
       'Marine Survey': {
+        ...baseMeta,
         jobNo: `ERP-JOB-2026-${randNum}`,
         jobDescription: 'Bulk Carrier Hull Integrity and Bilge Piping Survey',
         inspectionAgency: 'Bureau Veritas',
@@ -161,6 +321,7 @@ export class JobService {
         surveyorName: 'Capt. E. Henderson, CMarEng'
       },
       'Wind Turbine': {
+        ...baseMeta,
         jobNo: `ERP-JOB-2026-${randNum}`,
         jobDescription: 'Offshore Wind Turbine 8MW Nacelle Diagnostic',
         inspectionAgency: 'DNV GL',
@@ -173,6 +334,7 @@ export class JobService {
         turbineLocation: 'North Sea Array Sector 3 (Lat 54.21N, Long 6.44E)'
       },
       'Material Receipt': {
+        ...baseMeta,
         jobNo: `ERP-JOB-2026-${randNum}`,
         jobDescription: 'Inbound Aerospace Titanium Ingot Ingress Inspection',
         inspectionAgency: "Lloyd's Register",

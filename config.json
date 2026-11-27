@@ -1,0 +1,152 @@
+{
+  "Manufacturing QC": [
+    {
+      "name": "lotNo",
+      "label": "Lot No",
+      "type": "text",
+      "placeholder": "Enter Lot No"
+    },
+    {
+      "name": "partNo",
+      "label": "Part No",
+      "type": "text",
+      "placeholder": "Enter Part No"
+    },
+    {
+      "name": "partDescription",
+      "label": "Part Description",
+      "type": "text",
+      "placeholder": "Enter Part Description"
+    },
+    {
+      "name": "factoryLocation",
+      "label": "Factory Location",
+      "type": "select",
+      "options": ["Banglore", "Mumbai"],
+      "placeholder": "Select Factory Location"
+    }
+  ],
+  "Equipment Maintenance": [
+    {
+      "name": "equipmentName",
+      "label": "Equipment Name",
+      "type": "text",
+      "placeholder": "Enter Equipment Name"
+    },
+    {
+      "name": "serialNo",
+      "label": "Serial No",
+      "type": "text",
+      "placeholder": "Enter Serial No"
+    },
+    {
+      "name": "defectDescription",
+      "label": "Defect Description",
+      "type": "text",
+      "placeholder": "Enter Defect Description"
+    },
+    {
+      "name": "maintenanceType",
+      "label": "Maintenance Type",
+      "type": "select",
+      "options": ["Annual Maintenance", "Repair"],
+      "placeholder": "Select Maintenance Type"
+    }
+  ],
+  "Marine Survey": [
+    {
+      "name": "vesselName",
+      "label": "Vessel Name",
+      "type": "text",
+      "placeholder": "Enter Vessel Name"
+    },
+    {
+      "name": "surveyType",
+      "label": "Survey Type",
+      "type": "select",
+      "options": ["Annual Survey", "Hull Condition Monitoring"],
+      "placeholder": "Select Survey Type"
+    },
+    {
+      "name": "surveyNo",
+      "label": "Survey No",
+      "type": "text",
+      "placeholder": "Enter Survey No"
+    },
+    {
+      "name": "surveyDateEnd",
+      "label": "Survey Date End",
+      "type": "date",
+      "placeholder": "Select date"
+    },
+    {
+      "name": "surveyLocation",
+      "label": "Survey Location",
+      "type": "text",
+      "placeholder": "Enter Survey Location"
+    },
+    {
+      "name": "surveyorName",
+      "label": "Surveyor Name",
+      "type": "text",
+      "placeholder": "Enter Surveyor Name"
+    }
+  ],
+  "Wind Turbine": [
+    {
+      "name": "turbineId",
+      "label": "Turbine ID",
+      "type": "text",
+      "placeholder": "Enter Turbine ID"
+    },
+    {
+      "name": "turbineLocation",
+      "label": "Turbine Location",
+      "type": "text",
+      "placeholder": "Enter Turbine Location"
+    }
+  ],
+  "Material Receipt": [
+    {
+      "name": "supplierName",
+      "label": "Supplier Name",
+      "type": "text",
+      "placeholder": "Enter Supplier Name",
+      "required": true
+    },
+    {
+      "name": "purchaseOrder",
+      "label": "Purchase Order",
+      "type": "text",
+      "placeholder": "Enter Purchase Order"
+    }
+  ],
+  "Pipeline Integrity": [
+    {
+      "name": "pipelineSectionId",
+      "label": "Pipeline Section ID",
+      "type": "text",
+      "placeholder": "Enter Section ID (e.g., SEC-104)",
+      "required": true
+    },
+    {
+      "name": "pressurePsi",
+      "label": "Operating Pressure (PSI)",
+      "type": "number",
+      "placeholder": "Enter PSI rating",
+      "required": true
+    },
+    {
+      "name": "pipelineMaterial",
+      "label": "Pipeline Material",
+      "type": "select",
+      "options": ["Carbon Steel", "Cast Iron", "HDPE"],
+      "placeholder": "Select Material"
+    },
+    {
+      "name": "cathodicProtectionActive",
+      "label": "Cathodic Protection Active",
+      "type": "checkbox"
+    }
+  ]
+}
