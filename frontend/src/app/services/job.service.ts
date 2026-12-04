@@ -1,8 +1,19 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, BehaviorSubject, of } from 'rxjs';
-import { catchError, tap, map } from 'rxjs/operators';
-import { InspectionJob, InspectionType, ApiResponse, FieldConfig, INSPECTION_METADATA, DepartmentMetadata } from '../models/job.model';
+import { catchError, map } from 'rxjs/operators';
+import {
+  InspectionJob,
+  InspectionType,
+  ApiResponse,
+  FieldConfig,
+  INSPECTION_METADATA,
+  DepartmentMetadata,
+  DepartmentConfig,
+  ServiceTemplateConfig,
+  ParsedAppConfig,
+  JobAttachment
+} from '../models/job.model';
 
 @Injectable({
   providedIn: 'root'
@@ -10,6 +21,7 @@ import { InspectionJob, InspectionType, ApiResponse, FieldConfig, INSPECTION_MET
 export class JobService {
   private readonly apiUrl = 'https://192.168.5.157:8000/api';
   private readonly storageKey = 'verisure_jobs_json';
+  private readonly attachmentsStorageKey = 'verisure_job_attachments_json';
   private jobsSubject = new BehaviorSubject<InspectionJob[]>([]);
   public jobs$ = this.jobsSubject.asObservable();
 
@@ -17,16 +29,12 @@ export class JobService {
     this.loadInitialJobs();
   }
 
-  /**
-   * Load jobs from localStorage immediately, then refresh from backend API.
-   */
   public loadInitialJobs(): void {
     const localJobs = this.getLocalJobs();
     this.jobsSubject.next(localJobs);
 
     this.fetchBackendJobs().subscribe(backendJobs => {
       if (backendJobs && backendJobs.length > 0) {
-        // Merge without duplicates (favoring newest)
         const jobMap = new Map<string, InspectionJob>();
         [...localJobs, ...backendJobs].forEach(job => {
           if (job.jobNo) {
@@ -40,139 +48,196 @@ export class JobService {
     });
   }
 
-  /**
-   * Fetch complete dynamic configuration from config.json:
-   * Dynamic inspection types, their dynamic fields, and department metadata.
-   */
-  public getAppConfig(): Observable<{
-    inspectionTypes: string[];
-    fields: FieldConfig[];
-    metadata: Record<string, DepartmentMetadata>;
-  }> {
+  public getAppConfig(): Observable<ParsedAppConfig> {
     return this.http.get<any>('assets/config.json').pipe(
       map(res => this.parseAppConfig(res)),
-      catchError(err => {
-        console.warn('Could not load assets/config.json, trying config.json', err);
-        return this.http.get<any>('config.json').pipe(
+      catchError(() =>
+        this.http.get<any>('config.json').pipe(
           map(res => this.parseAppConfig(res)),
-          catchError(err2 => {
-            console.error('Failed to load config.json', err2);
-            return of({
-              inspectionTypes: [
-                'Manufacturing QC',
-                'Equipment Maintenance',
-                'Marine Survey',
-                'Wind Turbine',
-                'Material Receipt'
-              ],
-              fields: [],
-              metadata: { ...INSPECTION_METADATA }
-            });
-          })
-        );
-      })
+          catchError(() => of(this.buildFallbackConfig()))
+        )
+      )
     );
   }
 
-  /**
-   * Fetch additional field definitions from config.json.
-   */
   public getFieldConfigs(): Observable<FieldConfig[]> {
     return this.getAppConfig().pipe(map(cfg => cfg.fields));
   }
 
-  private parseAppConfig(res: any): {
-    inspectionTypes: string[];
-    fields: FieldConfig[];
-    metadata: Record<string, DepartmentMetadata>;
-  } {
+  private buildFallbackConfig(): ParsedAppConfig {
+    const inspectionTypes = Object.keys(INSPECTION_METADATA);
+    const departments: DepartmentConfig[] = inspectionTypes.map(type => {
+      const meta = INSPECTION_METADATA[type];
+      const safeKey = type.replace(/\s+/g, '_');
+      return {
+        departmentId: meta.departmentId,
+        departmentName: meta.departmentName,
+        departmentCode: meta.departmentCode,
+        inspectionType: type,
+        services: [
+          {
+            serviceId: safeKey.toUpperCase(),
+            serviceName: `${type} Inspection`,
+            templateName: meta.templateName,
+            qapFilePath: meta.qapFilePath,
+            minDetailRows: 0,
+            headerFields: [],
+            detailFields: []
+          }
+        ]
+      };
+    });
+
+    return {
+      departments,
+      inspectionTypes,
+      fields: [],
+      metadata: { ...INSPECTION_METADATA }
+    };
+  }
+
+  private parseAppConfig(res: any): ParsedAppConfig {
     const inspectionTypes: string[] = [];
     const fields: FieldConfig[] = [];
     const metadata: Record<string, DepartmentMetadata> = { ...INSPECTION_METADATA };
+    const departments: DepartmentConfig[] = [];
 
     if (!res || typeof res !== 'object') {
-      return {
-        inspectionTypes: Object.keys(INSPECTION_METADATA),
-        fields: [],
-        metadata
-      };
+      return this.buildFallbackConfig();
     }
 
-    // 1. Explicit inspectionTypes list
-    if (Array.isArray(res.inspectionTypes)) {
-      res.inspectionTypes.forEach((t: any) => {
-        const typeName = typeof t === 'string' ? t : t?.name;
-        if (typeName && !inspectionTypes.includes(typeName)) {
-          inspectionTypes.push(typeName);
+    if (Array.isArray(res.departments)) {
+      res.departments.forEach((dept: any, idx: number) => {
+        if (!dept || typeof dept !== 'object') return;
+        const typeKey = dept.inspectionType || dept.departmentName;
+        if (!typeKey) return;
+
+        if (!inspectionTypes.includes(typeKey)) {
+          inspectionTypes.push(typeKey);
         }
+
+        const safeKey = typeKey.replace(/\s+/g, '_');
+        const services: ServiceTemplateConfig[] = Array.isArray(dept.services)
+          ? dept.services.map((svc: any, sIdx: number) => {
+              const headerFields: FieldConfig[] = (Array.isArray(svc.headerFields) ? svc.headerFields : []).map((f: any) => ({
+                ...f,
+                section: 'header' as const,
+                inspectionType: f.inspectionType || typeKey
+              }));
+              const detailFields: FieldConfig[] = (Array.isArray(svc.detailFields) ? svc.detailFields : []).map((f: any) => ({
+                ...f,
+                section: 'detail' as const,
+                inspectionType: f.inspectionType || typeKey
+              }));
+
+              if (sIdx === 0) {
+                fields.push(...headerFields, ...detailFields);
+              }
+
+              return {
+                serviceId: svc.serviceId || `${safeKey.toUpperCase()}_${sIdx + 1}`,
+                serviceName: svc.serviceName || `${typeKey} Service`,
+                templateName: svc.templateName || `${safeKey}_Template_v1`,
+                qapFilePath: svc.qapFilePath || `/qap/templates/${safeKey.toLowerCase()}_qap.pdf`,
+                minDetailRows: svc.minDetailRows ?? 0,
+                headerFields,
+                detailFields
+              };
+            })
+          : [];
+
+        const primarySvc = services[0];
+        const deptId = dept.departmentId ?? idx + 2;
+        const deptName = dept.departmentName || typeKey;
+        const deptCode = dept.departmentCode || deptName.charAt(0).toUpperCase();
+
+        metadata[typeKey] = {
+          departmentId: deptId,
+          departmentName: deptName,
+          departmentCode: deptCode,
+          serviceId: primarySvc?.serviceId,
+          serviceName: primarySvc?.serviceName,
+          templateName: primarySvc?.templateName || `${safeKey}_Template_v1`,
+          qapFilePath: primarySvc?.qapFilePath || `/qap/templates/${safeKey.toLowerCase()}_qap.pdf`
+        };
+
+        departments.push({
+          departmentId: deptId,
+          departmentName: deptName,
+          departmentCode: deptCode,
+          inspectionType: typeKey,
+          services
+        });
       });
+
+      return { departments, inspectionTypes, fields, metadata };
     }
 
-    // 2. Discover inspection types and fields from config keys
+    // Legacy config compatibility
     for (const [key, value] of Object.entries(res)) {
       if (['inspectionTypes', 'common', 'all', 'fields', 'additionalFields'].includes(key)) {
         continue;
       }
-
       if (!inspectionTypes.includes(key)) {
         inspectionTypes.push(key);
       }
-
       const safeKey = key.replace(/\s+/g, '_');
+      const headerFields: FieldConfig[] = [];
+      const detailFields: FieldConfig[] = [];
+
       if (Array.isArray(value)) {
         value.forEach((field: any) => {
           if (field && typeof field === 'object') {
-            fields.push({
+            const normalized: FieldConfig = {
               ...field,
+              section: field.section || 'header',
               inspectionType: field.inspectionType || key
-            });
+            };
+            fields.push(normalized);
+            if (normalized.section === 'detail') {
+              detailFields.push(normalized);
+            } else {
+              headerFields.push(normalized);
+            }
           }
         });
-        if (!metadata[key]) {
-          metadata[key] = {
-            departmentId: inspectionTypes.length + 1,
-            departmentName: key,
-            departmentCode: key.charAt(0).toUpperCase(),
-            templateName: `${safeKey}_Template_v1`,
-            qapFilePath: `/qap/templates/${safeKey.toLowerCase()}_qap.pdf`
-          };
-        }
-      } else if (value && typeof value === 'object') {
-        const item = value as any;
-        metadata[key] = {
-          departmentId: item.departmentId ?? (inspectionTypes.length + 1),
-          departmentName: item.departmentName || key,
-          departmentCode: item.departmentCode || key.charAt(0).toUpperCase(),
-          templateName: item.templateName || `${safeKey}_Template_v1`,
-          qapFilePath: item.qapFilePath || `/qap/templates/${safeKey.toLowerCase()}_qap.pdf`
-        };
-        if (Array.isArray(item.fields)) {
-          item.fields.forEach((field: any) => {
-            if (field && typeof field === 'object') {
-              fields.push({
-                ...field,
-                inspectionType: field.inspectionType || key
-              });
-            }
-          });
-        }
       }
+
+      const meta = metadata[key] || {
+        departmentId: inspectionTypes.length + 1,
+        departmentName: key,
+        departmentCode: key.charAt(0).toUpperCase(),
+        templateName: `${safeKey}_Template_v1`,
+        qapFilePath: `/qap/templates/${safeKey.toLowerCase()}_qap.pdf`
+      };
+      metadata[key] = meta;
+
+      departments.push({
+        departmentId: meta.departmentId,
+        departmentName: meta.departmentName,
+        departmentCode: meta.departmentCode,
+        inspectionType: key,
+        services: [
+          {
+            serviceId: safeKey.toUpperCase(),
+            serviceName: `${key} Inspection`,
+            templateName: meta.templateName,
+            qapFilePath: meta.qapFilePath,
+            minDetailRows: detailFields.length > 0 ? 1 : 0,
+            headerFields,
+            detailFields
+          }
+        ]
+      });
     }
 
-    if (inspectionTypes.length === 0) {
-      inspectionTypes.push(...Object.keys(INSPECTION_METADATA));
-    }
-
-    return { inspectionTypes, fields, metadata };
+    return inspectionTypes.length === 0
+      ? this.buildFallbackConfig()
+      : { departments, inspectionTypes, fields, metadata };
   }
 
-  /**
-   * Fetch saved ERP jobs from backend API.
-   */
-    public fetchBackendJobs(): Observable<InspectionJob[]> {
-    return this.http.get<InspectionJob[]>(
-      `${this.apiUrl}/jobs`
-    ).pipe(
+  public fetchBackendJobs(): Observable<InspectionJob[]> {
+    return this.http.get<InspectionJob[]>(`${this.apiUrl}/jobs`).pipe(
       catchError(err => {
         console.error('Backend GET error:', err);
         return of([] as InspectionJob[]);
@@ -180,34 +245,20 @@ export class JobService {
     );
   }
 
-  /**
-   * Save a job both to the backend and to localStorage.
-   */
   public saveJob(job: InspectionJob): Observable<ApiResponse> {
-
     job.created_at = job.created_at || new Date().toISOString();
     job.source = job.source || 'VERISURE_ANGULAR17_FORM';
 
-    // Save locally
     const currentJobs = this.jobsSubject.value;
-
-    const updated = [
-      job,
-      ...currentJobs.filter(j => j.jobNo !== job.jobNo)
-    ];
+    const updated = [job, ...currentJobs.filter(j => j.jobNo !== job.jobNo)];
 
     this.saveLocalJobs(updated);
     this.saveLocalInspection(job);
     this.jobsSubject.next(updated);
 
-    // Send to FastAPI backend
-    return this.http.post<ApiResponse>(
-      `${this.apiUrl}/jobs`,
-      job
-    ).pipe(
+    return this.http.post<ApiResponse>(`${this.apiUrl}/jobs`, job).pipe(
       catchError(err => {
         console.error('Backend POST error:', err);
-
         return of({
           status: 'saved_locally',
           job_no: job.jobNo,
@@ -215,6 +266,69 @@ export class JobService {
         });
       })
     );
+  }
+
+  public uploadJobAttachments(jobNo: string, attachments: JobAttachment[]): Observable<ApiResponse> {
+    const cleanMetadata = attachments.map(({ file, ...meta }) => ({
+      ...meta,
+      jobNo
+    }));
+
+    this.saveLocalAttachments(jobNo, cleanMetadata);
+
+    if (!attachments.length) {
+      return of({ status: 'no_attachments', job_no: jobNo });
+    }
+
+    const formData = new FormData();
+    formData.append('job_no', jobNo);
+    attachments.forEach(att => {
+      if (att.file) {
+        formData.append('files', att.file, att.fileName);
+      }
+    });
+
+    return this.http.post<ApiResponse>(
+      `${this.apiUrl}/jobs/${encodeURIComponent(jobNo)}/attachments`,
+      formData
+    ).pipe(
+      catchError(() =>
+        of({
+          status: 'saved_locally',
+          job_no: jobNo,
+          data: cleanMetadata
+        })
+      )
+    );
+  }
+
+  public getJobAttachments(jobNo: string): Observable<JobAttachment[]> {
+    return this.http.get<JobAttachment[]>(
+      `${this.apiUrl}/jobs/${encodeURIComponent(jobNo)}/attachments`
+    ).pipe(
+      catchError(() => of(this.getLocalAttachments(jobNo)))
+    );
+  }
+
+  public getLocalAttachments(jobNo: string): JobAttachment[] {
+    try {
+      const raw = localStorage.getItem(this.attachmentsStorageKey);
+      const mapObj: Record<string, JobAttachment[]> = raw ? JSON.parse(raw) : {};
+      return mapObj[jobNo] || [];
+    } catch {
+      return [];
+    }
+  }
+
+  private saveLocalAttachments(jobNo: string, attachments: JobAttachment[]): void {
+    try {
+      const raw = localStorage.getItem(this.attachmentsStorageKey);
+      const mapObj: Record<string, JobAttachment[]> = raw ? JSON.parse(raw) : {};
+      mapObj[jobNo] = attachments;
+      localStorage.setItem(this.attachmentsStorageKey, JSON.stringify(mapObj, null, 2));
+    } catch (e) {
+      console.error('Failed to write attachments to localStorage', e);
+    }
   }
 
   public getLocalJobs(): InspectionJob[] {
@@ -251,103 +365,140 @@ export class JobService {
     }
   }
 
-  /**
-   * Returns simulated ERP data for the given inspection type.
-   */
-  public getErpMockData(type: InspectionType): Partial<InspectionJob> {
+  public getErpMockData(type: InspectionType): {
+    standard: Partial<InspectionJob>;
+    header: Record<string, any>;
+    details: Record<string, any>[];
+  } {
     const today = new Date().toISOString().split('T')[0];
     const futureDate = new Date(Date.now() + 10 * 86400000).toISOString().split('T')[0];
     const randNum = Math.floor(1000 + Math.random() * 9000);
-    const meta = INSPECTION_METADATA[type];
 
-    const baseMeta = {
-      departmentId: meta?.departmentId,
-      department_id: meta?.departmentId,
-      departmentName: meta?.departmentName,
-      department_name: meta?.departmentName,
-      departmentCode: meta?.departmentCode,
-      templateName: meta?.templateName,
-      template_name: meta?.templateName,
-      qapFilePath: meta?.qapFilePath,
-      qap_file_path: meta?.qapFilePath
-    };
+    if (type === 'Material Receipt') {
+      return {
+        standard: {
+          jobNo: `ERP-JOB-2026-${randNum}`,
+          jobDescription: 'PO1001 Material Receipt Inspection',
+          inspectionAgency: "Lloyd's Register",
+          inspectionType: 'Material Receipt',
+          inspectionStartDate: today,
+          remarks: 'Inspect incoming PO items against packing list.',
+          inspectionStage: 'Stage 1',
+          level: 'Level 1'
+        },
+        header: {
+          poNumber: 'PO1001',
+          vendorName: 'ABC Suppliers'
+        },
+        details: [
+          { poItemNo: '001', itemDescription: 'Laptop', quantity: 10 },
+          { poItemNo: '002', itemDescription: 'Monitor', quantity: 10 },
+          { poItemNo: '003', itemDescription: 'Keyboard', quantity: 10 }
+        ]
+      };
+    }
 
-    const mocks: Record<InspectionType, Partial<InspectionJob>> = {
-      'Manufacturing QC': {
-        ...baseMeta,
+    if (type === 'Manufacturing QC') {
+      return {
+        standard: {
+          jobNo: `ERP-JOB-2026-${randNum}`,
+          jobDescription: 'Automotive Transmission Planetary Gearset Audit',
+          inspectionAgency: 'VeriSure In-House QA',
+          inspectionType: 'Manufacturing QC',
+          inspectionStartDate: today,
+          remarks: 'Case hardening depth and flank tooth roughness Ra < 0.4µm.',
+          inspectionStage: 'Stage 1',
+          level: 'Level 1'
+        },
+        header: {
+          lotNo: 'LOT-GRS-310',
+          partNo: 'PN-PG-8104',
+          partDescription: 'Heat-Treated Planetary Sun & Ring Gearset',
+          factoryLocation: 'Banglore'
+        },
+        details: []
+      };
+    }
+
+    if (type === 'Equipment Maintenance') {
+      return {
+        standard: {
+          jobNo: `ERP-JOB-2026-${randNum}`,
+          jobDescription: '5-Axis CNC Milling Center Spindle Overhaul',
+          inspectionAgency: 'TUV Rheinland',
+          inspectionType: 'Equipment Maintenance',
+          inspectionStartDate: today,
+          remarks: 'Harmonic vibration check on dynamic spindle bearings.',
+          inspectionStage: 'Stage 2',
+          level: 'Level 2'
+        },
+        header: {
+          equipmentName: 'DMG Mori 5-Axis Mill (MC-04)',
+          serialNo: 'SN-DMG-54019-B',
+          defectDescription: 'Spindle harmonic vibration exceeding ISO threshold (4.2 mm/s).',
+          maintenanceType: 'Repair'
+        },
+        details: []
+      };
+    }
+
+    if (type === 'Marine Survey') {
+      return {
+        standard: {
+          jobNo: `ERP-JOB-2026-${randNum}`,
+          jobDescription: 'Bulk Carrier Hull Integrity and Bilge Piping Survey',
+          inspectionAgency: 'Bureau Veritas',
+          inspectionType: 'Marine Survey',
+          inspectionStartDate: today,
+          remarks: 'Ultrasonic thickness gauge testing on forward ballast plating.',
+          inspectionStage: 'Stage 1',
+          level: 'Level 1'
+        },
+        header: {
+          vesselName: 'MV Pacific Explorer',
+          surveyType: 'Annual Survey',
+          surveyNo: `SRV-MAR-2026-0${Math.floor(10 + Math.random() * 89)}`,
+          surveyDateEnd: futureDate,
+          surveyLocation: 'Port of Rotterdam Drydock Berth 4',
+          surveyorName: 'Capt. E. Henderson, CMarEng'
+        },
+        details: []
+      };
+    }
+
+    if (type === 'Wind Turbine') {
+      return {
+        standard: {
+          jobNo: `ERP-JOB-2026-${randNum}`,
+          jobDescription: 'Offshore Wind Turbine 8MW Nacelle Diagnostic',
+          inspectionAgency: 'DNV GL',
+          inspectionType: 'Wind Turbine',
+          inspectionStartDate: today,
+          remarks: 'Borescope inspection of high-speed planetary stage bearings.',
+          inspectionStage: 'Stage 2',
+          level: 'Level 2'
+        },
+        header: {
+          turbineId: `WTG-OFF-B${Math.floor(10 + Math.random() * 20)}-3`,
+          turbineLocation: 'North Sea Array Sector 3 (Lat 54.21N, Long 6.44E)'
+        },
+        details: []
+      };
+    }
+
+    return {
+      standard: {
         jobNo: `ERP-JOB-2026-${randNum}`,
-        jobDescription: 'Automotive Transmission Planetary Gearset Audit',
+        jobDescription: `Routine Quality Inspection - ${type}`,
         inspectionAgency: 'VeriSure In-House QA',
-        inspectionType: 'Manufacturing QC',
+        inspectionType: type,
         inspectionStartDate: today,
-        remarks: 'Case hardening depth and flank tooth roughness Ra < 0.4µm.',
+        remarks: `Simulated inspection audit for ${type}.`,
         inspectionStage: 'Stage 1',
-        level: 'Level 1',
-        lotNo: 'LOT-GRS-310',
-        partNo: 'PN-PG-8104',
-        partDescription: 'Heat-Treated Planetary Sun & Ring Gearset',
-        factoryLocation: 'Banglore'
+        level: 'Level 1'
       },
-      'Equipment Maintenance': {
-        ...baseMeta,
-        jobNo: `ERP-JOB-2026-${randNum}`,
-        jobDescription: '5-Axis CNC Milling Center Spindle Overhaul',
-        inspectionAgency: 'TUV Rheinland',
-        inspectionType: 'Equipment Maintenance',
-        inspectionStartDate: today,
-        remarks: 'Harmonic vibration check on dynamic spindle bearings.',
-        inspectionStage: 'Stage 2',
-        level: 'Level 2',
-        equipmentName: 'DMG Mori 5-Axis Mill (MC-04)',
-        serialNo: 'SN-DMG-54019-B',
-        defectDescription: 'Spindle harmonic vibration exceeding ISO threshold (4.2 mm/s).',
-        maintenanceType: 'Repair'
-      },
-      'Marine Survey': {
-        ...baseMeta,
-        jobNo: `ERP-JOB-2026-${randNum}`,
-        jobDescription: 'Bulk Carrier Hull Integrity and Bilge Piping Survey',
-        inspectionAgency: 'Bureau Veritas',
-        inspectionType: 'Marine Survey',
-        inspectionStartDate: today,
-        remarks: 'Ultrasonic thickness gauge testing on forward ballast plating.',
-        inspectionStage: 'Stage 1',
-        level: 'Level 1',
-        vesselName: 'MV Pacific Explorer',
-        surveyType: 'Annual Survey',
-        surveyNo: `SRV-MAR-2026-0${Math.floor(10 + Math.random() * 89)}`,
-        surveyDateEnd: futureDate,
-        surveyLocation: 'Port of Rotterdam Drydock Berth 4',
-        surveyorName: 'Capt. E. Henderson, CMarEng'
-      },
-      'Wind Turbine': {
-        ...baseMeta,
-        jobNo: `ERP-JOB-2026-${randNum}`,
-        jobDescription: 'Offshore Wind Turbine 8MW Nacelle Diagnostic',
-        inspectionAgency: 'DNV GL',
-        inspectionType: 'Wind Turbine',
-        inspectionStartDate: today,
-        remarks: 'Borescope inspection of high-speed planetary stage bearings.',
-        inspectionStage: 'Stage 2',
-        level: 'Level 2',
-        turbineId: `WTG-OFF-B${Math.floor(10 + Math.random() * 20)}-3`,
-        turbineLocation: 'North Sea Array Sector 3 (Lat 54.21N, Long 6.44E)'
-      },
-      'Material Receipt': {
-        ...baseMeta,
-        jobNo: `ERP-JOB-2026-${randNum}`,
-        jobDescription: 'Inbound Aerospace Titanium Ingot Ingress Inspection',
-        inspectionAgency: "Lloyd's Register",
-        inspectionType: 'Material Receipt',
-        inspectionStartDate: today,
-        remarks: 'Spectrometer composition analysis against Mill Test Certificate.',
-        inspectionStage: 'Stage 3',
-        level: 'Level 3',
-        supplierName: 'Apex Titanium Metallurgy Corp.',
-        purchaseOrder: `PO-2026-TIT-${Math.floor(10000 + Math.random() * 89999)}`
-      }
+      header: {},
+      details: []
     };
-
-    return mocks[type] || {};
   }
 }

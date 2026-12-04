@@ -3,50 +3,78 @@ import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { AppComponent } from './app.component';
 import { JobService } from './services/job.service';
 import { of } from 'rxjs';
-import { FieldConfig, INSPECTION_METADATA } from './models/job.model';
+import { DepartmentConfig, INSPECTION_METADATA, ParsedAppConfig } from './models/job.model';
 
-describe('AppComponent - Dynamic Additional Fields & Inspection Types', () => {
+describe('AppComponent - Department Templates, Header/Detail Records & Job Attachments', () => {
   let component: AppComponent;
   let fixture: ComponentFixture<AppComponent>;
   let jobService: JobService;
 
-  const mockFieldConfigs: FieldConfig[] = [
+  const mockDepartments: DepartmentConfig[] = [
     {
-      name: 'lotNo',
-      label: 'Lot No',
-      type: 'text',
+      departmentId: 4,
+      departmentName: 'Manufacturing QC',
+      departmentCode: 'E',
       inspectionType: 'Manufacturing QC',
-      required: true,
-      pattern: '^[A-Z0-9-]+$'
+      services: [
+        {
+          serviceId: 'MFG_QC',
+          serviceName: 'Manufacturing QC Inspection',
+          templateName: 'Manufacturing_QC_Template_v1',
+          qapFilePath: '/qap/templates/manufacturing_qc_qap.pdf',
+          minDetailRows: 0,
+          headerFields: [
+            {
+              name: 'lotNo',
+              label: 'Lot No',
+              type: 'text',
+              required: true,
+              pattern: '^[A-Z0-9-]+$'
+            },
+            {
+              name: 'factoryLocation',
+              label: 'Factory Location',
+              type: 'select',
+              options: ['Banglore', 'Mumbai'],
+              defaultValue: 'Banglore'
+            }
+          ],
+          detailFields: []
+        }
+      ]
     },
     {
-      name: 'factoryLocation',
-      label: 'Factory Location',
-      type: 'select',
-      options: ['Banglore', 'Mumbai'],
-      defaultValue: 'Banglore',
-      inspectionType: 'Manufacturing QC'
-    },
-    {
-      name: 'turbineId',
-      label: 'Turbine ID',
-      type: 'text',
-      inspectionType: 'Wind Turbine'
-    },
-    {
-      name: 'supplierName',
-      label: 'Supplier Name',
-      type: 'text',
-      required: true,
-      inspectionType: 'Material Receipt'
-    },
-    {
-      name: 'panelWattage',
-      label: 'Panel Wattage (W)',
-      type: 'number',
-      inspectionType: 'Solar Energy Audit'
+      departmentId: 6,
+      departmentName: 'Material Inspection',
+      departmentCode: 'M',
+      inspectionType: 'Material Receipt',
+      services: [
+        {
+          serviceId: 'MAT_PO_RECEIPT',
+          serviceName: 'PO Material Receipt Inspection',
+          templateName: 'Material_Receipt_Template_v1',
+          qapFilePath: '/qap/templates/material_receipt_qap.pdf',
+          minDetailRows: 1,
+          headerFields: [
+            { name: 'poNumber', label: 'PO Number', type: 'text', required: true },
+            { name: 'vendorName', label: 'Vendor Name', type: 'text', required: true }
+          ],
+          detailFields: [
+            { name: 'poItemNo', label: 'PO Item Number', type: 'text', required: true },
+            { name: 'itemDescription', label: 'Item Description', type: 'text', required: true },
+            { name: 'quantity', label: 'Quantity', type: 'number', min: 1, required: true }
+          ]
+        }
+      ]
     }
   ];
+
+  const mockConfig: ParsedAppConfig = {
+    departments: mockDepartments,
+    inspectionTypes: ['Manufacturing QC', 'Material Receipt'],
+    fields: mockDepartments.flatMap(d => d.services[0].headerFields),
+    metadata: { ...INSPECTION_METADATA }
+  };
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -55,19 +83,8 @@ describe('AppComponent - Dynamic Additional Fields & Inspection Types', () => {
     }).compileComponents();
 
     jobService = TestBed.inject(JobService);
-    spyOn(jobService, 'getAppConfig').and.returnValue(of({
-      inspectionTypes: [
-        'Manufacturing QC',
-        'Equipment Maintenance',
-        'Marine Survey',
-        'Wind Turbine',
-        'Material Receipt',
-        'Solar Energy Audit'
-      ],
-      fields: mockFieldConfigs,
-      metadata: { ...INSPECTION_METADATA }
-    }));
-    spyOn(jobService, 'getFieldConfigs').and.returnValue(of(mockFieldConfigs));
+    spyOn(jobService, 'getAppConfig').and.returnValue(of(mockConfig));
+    spyOn(jobService, 'getFieldConfigs').and.returnValue(of(mockConfig.fields));
 
     fixture = TestBed.createComponent(AppComponent);
     component = fixture.componentInstance;
@@ -78,47 +95,22 @@ describe('AppComponent - Dynamic Additional Fields & Inspection Types', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should dynamically add extra inspection types from config.json without code changes', () => {
-    expect(component.inspectionTypes).toContain('Solar Energy Audit');
-    expect(component.inspectionTypes.length).toBe(6);
+  it('should load departments and services from config.json', () => {
+    expect(component.departments.length).toBe(2);
+    expect(component.inspectionTypes).toEqual(['Manufacturing QC', 'Material Receipt']);
   });
 
-  it('should read additional field definitions from config.json and register form controls', () => {
-    expect(component.additionalFields.length).toBe(5);
-    expect(component.jobForm.contains('lotNo')).toBeTrue();
-    expect(component.jobForm.contains('factoryLocation')).toBeTrue();
-    expect(component.jobForm.contains('turbineId')).toBeTrue();
-    expect(component.jobForm.contains('supplierName')).toBeTrue();
-    expect(component.jobForm.contains('panelWattage')).toBeTrue();
-
-    // Check default values
-    expect(component.jobForm.get('factoryLocation')?.value).toBe('Banglore');
+  it('should register Header fields dynamically in headerDetails FormGroup', () => {
+    expect(component.headerDetailsGroup.contains('lotNo')).toBeTrue();
+    expect(component.headerDetailsGroup.contains('factoryLocation')).toBeTrue();
+    expect(component.headerDetailsGroup.get('factoryLocation')?.value).toBe('Banglore');
   });
 
-  it('should dynamically show fields for the selected inspection type', () => {
-    // Current type is Manufacturing QC
-    expect(component.visibleAdditionalFields.length).toBe(2);
-    expect(component.visibleAdditionalFields.map(f => f.name)).toEqual(['lotNo', 'factoryLocation']);
-
-    // Switch to Wind Turbine
-    component.jobForm.get('inspectionType')?.setValue('Wind Turbine');
-    expect(component.visibleAdditionalFields.length).toBe(1);
-    expect(component.visibleAdditionalFields[0].name).toBe('turbineId');
-
-    // Switch to dynamically added Solar Energy Audit
-    component.jobForm.get('inspectionType')?.setValue('Solar Energy Audit');
-    expect(component.visibleAdditionalFields.length).toBe(1);
-    expect(component.visibleAdditionalFields[0].name).toBe('panelWattage');
-  });
-
-  it('should enforce validations on dynamic additional fields', () => {
-    const lotControl = component.jobForm.get('lotNo');
+  it('should enforce validations on dynamic Header fields', () => {
+    const lotControl = component.headerDetailsGroup.get('lotNo');
     expect(lotControl?.valid).toBeFalse();
-
-    // Required validation
     expect(lotControl?.hasError('required')).toBeTrue();
 
-    // Pattern validation
     lotControl?.setValue('invalid lot!');
     expect(lotControl?.hasError('pattern')).toBeTrue();
 
@@ -126,47 +118,81 @@ describe('AppComponent - Dynamic Additional Fields & Inspection Types', () => {
     expect(lotControl?.valid).toBeTrue();
   });
 
-  it('should capture values entered by the user including department, template, QAP, and additional fields on submit', () => {
-    spyOn(jobService, 'saveJob').and.returnValue(of({ status: 'success' }));
+  it('should switch to Material Receipt and manage multiple Detail line items', () => {
+    component.jobForm.get('inspectionType')?.setValue('Material Receipt');
 
-    // Populate required common fields
+    expect(component.currentService?.serviceId).toBe('MAT_PO_RECEIPT');
+    expect(component.detailRecords.length).toBe(1);
+
+    component.addDetailRecord({ poItemNo: '002', itemDescription: 'Monitor', quantity: 10 });
+    component.addDetailRecord({ poItemNo: '003', itemDescription: 'Keyboard', quantity: 10 });
+    expect(component.detailRecords.length).toBe(3);
+
+    component.removeDetailRecord(2);
+    expect(component.detailRecords.length).toBe(2);
+
+    component.removeDetailRecord(1);
+    expect(component.detailRecords.length).toBe(1);
+    component.removeDetailRecord(0);
+    expect(component.detailRecords.length).toBe(1);
+  });
+
+  it('should submit structured Header, Detail array, and Job-Level Attachments', () => {
+    const saveSpy = spyOn(jobService, 'saveJob').and.returnValue(of({ status: 'success' }));
+    const uploadSpy = spyOn(jobService, 'uploadJobAttachments').and.returnValue(of({ status: 'success' }));
+
+    component.jobForm.get('inspectionType')?.setValue('Material Receipt');
     component.jobForm.patchValue({
-      jobNo: 'JOB-TEST-001',
-      jobDescription: 'Test Job Description',
-      inspectionAgency: 'Test Agency',
-      inspectionType: 'Manufacturing QC',
-      inspectionStartDate: '2026-11-20',
-      remarks: 'All good',
+      jobNo: 'JOB-PO-1001',
+      jobDescription: 'Material Receipt PO1001',
+      inspectionAgency: 'VeriSure In-House QA',
+      inspectionStartDate: '2026-12-04',
+      remarks: 'Check all items',
       inspectionStage: 'Stage 1',
-      level: 'Level 1',
-      lotNo: 'LOT-999',
-      factoryLocation: 'Mumbai'
+      level: 'Level 1'
+    });
+
+    component.headerDetailsGroup.patchValue({
+      poNumber: 'PO1001',
+      vendorName: 'ABC Suppliers'
+    });
+
+    component.detailRecords.at(0).patchValue({
+      poItemNo: '001',
+      itemDescription: 'Laptop',
+      quantity: 10
+    });
+    component.addDetailRecord({ poItemNo: '002', itemDescription: 'Monitor', quantity: 10 });
+    component.addDetailRecord({ poItemNo: '003', itemDescription: 'Keyboard', quantity: 10 });
+
+    const mockFile = new File(['spec'], 'motor_spec.pdf', { type: 'application/pdf' });
+    component.jobAttachments.push({
+      attachmentId: 'ATT-1',
+      jobNo: 'JOB-PO-1001',
+      fileName: 'motor_spec.pdf',
+      mimeType: 'application/pdf',
+      fileSize: mockFile.size,
+      uploadedAt: new Date().toISOString(),
+      file: mockFile
     });
 
     expect(component.jobForm.valid).toBeTrue();
-
     component.onSubmit();
 
-    expect(jobService.saveJob).toHaveBeenCalledWith(jasmine.objectContaining({
-      jobNo: 'JOB-TEST-001',
-      departmentId: 4,
-      departmentName: 'Manufacturing QC',
-      templateName: 'Manufacturing_QC_Template_v1',
-      qapFilePath: '/qap/templates/manufacturing_qc_qap.pdf',
-      lotNo: 'LOT-999',
-      factoryLocation: 'Mumbai'
+    expect(saveSpy).toHaveBeenCalledWith(jasmine.objectContaining({
+      jobNo: 'JOB-PO-1001',
+      departmentId: 6,
+      departmentName: 'Material Inspection',
+      serviceId: 'MAT_PO_RECEIPT',
+      templateName: 'Material_Receipt_Template_v1',
+      header: { poNumber: 'PO1001', vendorName: 'ABC Suppliers' },
+      details: [
+        { detailId: 'ITEM-1', poItemNo: '001', itemDescription: 'Laptop', quantity: 10 },
+        { detailId: 'ITEM-2', poItemNo: '002', itemDescription: 'Monitor', quantity: 10 },
+        { detailId: 'ITEM-3', poItemNo: '003', itemDescription: 'Keyboard', quantity: 10 }
+      ]
     }));
-  });
 
-  it('should dynamically include newly added fields without Angular code changes', () => {
-    component.additionalFields.push({
-      name: 'customQualityScore',
-      label: 'Quality Score',
-      type: 'number',
-      inspectionType: 'Manufacturing QC'
-    });
-    component.updateAdditionalFieldVisibility('Manufacturing QC');
-
-    expect(component.visibleAdditionalFields.some(f => f.name === 'customQualityScore')).toBeTrue();
+    expect(uploadSpy).toHaveBeenCalledWith('JOB-PO-1001', jasmine.any(Array));
   });
 });

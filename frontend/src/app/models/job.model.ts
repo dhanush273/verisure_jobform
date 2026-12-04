@@ -9,6 +9,8 @@ export type InspectionType = KnownInspectionType | string;
 
 export type FieldType = 'text' | 'number' | 'date' | 'select' | 'textarea' | 'checkbox' | 'email';
 
+export type FieldSection = 'header' | 'detail';
+
 export interface FieldOption {
   label: string;
   value: any;
@@ -28,6 +30,7 @@ export interface FieldConfig {
   name: string;
   label: string;
   type: FieldType | string;
+  section?: FieldSection;
   placeholder?: string;
   defaultValue?: any;
   required?: boolean;
@@ -38,8 +41,26 @@ export interface FieldConfig {
   maxLength?: number;
   pattern?: string;
   validations?: FieldValidationConfig;
-  inspectionType?: InspectionType | (InspectionType)[];
-  inspectionTypes?: (InspectionType)[];
+  inspectionType?: InspectionType | InspectionType[];
+  inspectionTypes?: InspectionType[];
+}
+
+export interface ServiceTemplateConfig {
+  serviceId: string;
+  serviceName: string;
+  templateName: string;
+  qapFilePath: string;
+  minDetailRows?: number;
+  headerFields: FieldConfig[];
+  detailFields: FieldConfig[];
+}
+
+export interface DepartmentConfig {
+  departmentId: number;
+  departmentName: string;
+  departmentCode: string;
+  inspectionType: InspectionType;
+  services: ServiceTemplateConfig[];
 }
 
 export interface DepartmentMetadata {
@@ -48,6 +69,30 @@ export interface DepartmentMetadata {
   departmentCode: string;
   templateName: string;
   qapFilePath: string;
+  serviceId?: string;
+  serviceName?: string;
+}
+
+export interface ParsedAppConfig {
+  departments: DepartmentConfig[];
+  inspectionTypes: string[];
+  fields: FieldConfig[];
+  metadata: Record<string, DepartmentMetadata>;
+}
+
+export interface JobDetailRecord {
+  detailId: string;
+  [key: string]: any;
+}
+
+export interface JobAttachment {
+  attachmentId: string;
+  jobNo: string;
+  fileName: string;
+  mimeType: string;
+  fileSize: number;
+  uploadedAt: string;
+  file?: File;
 }
 
 export const INSPECTION_METADATA: Record<string, DepartmentMetadata> = {
@@ -89,86 +134,35 @@ export const INSPECTION_METADATA: Record<string, DepartmentMetadata> = {
 };
 
 export interface InspectionJob {
-  // Common Fields
+  // Standard Job Fields
   jobNo: string;
-  job_no?: string;
   jobDescription: string;
-  job_description?: string;
   inspectionAgency: string;
-  inspection_agency?: string;
   inspectionType: InspectionType;
-  inspection_type?: string;
   inspectionStartDate: string;
-  inspection_start_date?: string;
   remarks: string;
   inspectionStage: string;
-  inspection_stage?: string;
   level: string;
 
-  // Department & Template Metadata
+  // Department, Service & Template Metadata
   departmentId?: number | string;
-  department_id?: number | string;
   departmentName?: string;
-  department_name?: string;
   departmentCode?: string;
-  department_code?: string;
+  serviceId?: string;
+  serviceName?: string;
   templateName?: string;
-  template_name?: string;
   qapFilePath?: string;
-  qap_file_path?: string;
 
-  // Manufacturing QC Fields
-  lotNo?: string;
-  lot_no?: string;
-  partNo?: string;
-  part_no?: string;
-  partDescription?: string;
-  part_description?: string;
-  factoryLocation?: string;
-  factory_location?: string;
-
-  // Equipment Maintenance Fields
-  equipmentName?: string;
-  equipment_name?: string;
-  serialNo?: string;
-  serial_no?: string;
-  defectDescription?: string;
-  defect_description?: string;
-  maintenanceType?: string;
-  maintenance_type?: string;
-
-  // Marine Survey Fields
-  vesselName?: string;
-  vessel_name?: string;
-  surveyType?: string;
-  survey_type?: string;
-  surveyNo?: string;
-  survey_no?: string;
-  surveyDateEnd?: string;
-  survey_date_end?: string;
-  surveyLocation?: string;
-  survey_location?: string;
-  surveyorName?: string;
-  surveyor_name?: string;
-
-  // Wind Turbine Fields
-  turbineId?: string;
-  turbine_id?: string;
-  turbineLocation?: string;
-  turbine_location?: string;
-
-  // Material Receipt Fields
-  supplierName?: string;
-  supplier_name?: string;
-  purchaseOrder?: string;
-  purchase_order?: string;
+  // Structured Header, Detail Records & Job-Level Attachments
+  header?: Record<string, any>;
+  details?: JobDetailRecord[];
+  attachments?: Omit<JobAttachment, 'file'>[];
 
   // Metadata
   created_at?: string;
   source?: string;
   status?: string;
 
-  // Dynamic Additional Fields
   [key: string]: any;
 }
 

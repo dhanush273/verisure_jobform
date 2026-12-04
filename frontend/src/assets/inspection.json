@@ -1,36 +1,54 @@
 {
-  "job_no": "ERP-JOB-2026-4001",
-  "jobNo": "ERP-JOB-2026-4001",
-  "job_description": "Automotive Transmission Planetary Gearset Audit",
-  "jobDescription": "Automotive Transmission Planetary Gearset Audit",
-  "inspection_agency": "SGS Industrial Inspection",
-  "inspectionAgency": "SGS Industrial Inspection",
-  "inspection_type": "Manufacturing QC",
-  "inspectionType": "Manufacturing QC",
-  "inspection_start_date": "2026-11-19",
-  "inspectionStartDate": "2026-11-19",
-  "remarks": "Case hardening depth and flank tooth roughness Ra < 0.4µm.",
-  "inspection_stage": "Stage 2",
-  "inspectionStage": "Stage 2",
-  "level": "Level 4 - Routine Visual & Dimensional",
-  "department_id": 4,
-  "departmentId": 4,
-  "department_name": "Manufacturing QC",
-  "departmentName": "Manufacturing QC",
-  "department_code": "E",
-  "template_name": "Manufacturing_QC_Template_v1",
-  "templateName": "Manufacturing_QC_Template_v1",
-  "qap_file_path": "/qap/templates/manufacturing_qc_qap.pdf",
-  "qapFilePath": "/qap/templates/manufacturing_qc_qap.pdf",
-  "source": "VERISURE_DIGITALQC_FORM",
-  "created_at": "2026-11-19T05:31:16.867053+00:00",
-  "status": "COMPLETED",
-  "lot_no": "LOT-GRS-425",
-  "lotNo": "LOT-GRS-425",
-  "part_no": "PN-PG-8104",
-  "partNo": "PN-PG-8104",
-  "part_description": "Heat-Treated Planetary Sun & Ring Gearset",
-  "partDescription": "Heat-Treated Planetary Sun & Ring Gearset",
-  "factory_location": "Banglore",
-  "factoryLocation": "Banglore"
+  "jobNo": "ERP-JOB-2026-5001",
+  "jobDescription": "PO1001 Material Receipt Inspection",
+  "inspectionAgency": "VeriSure In-House QA",
+  "inspectionType": "Material Receipt",
+  "inspectionStartDate": "2026-12-04",
+  "remarks": "Inspect incoming PO items against packing list.",
+  "inspectionStage": "Stage 1",
+  "level": "Level 1",
+  "departmentId": 6,
+  "departmentName": "Material Inspection",
+  "departmentCode": "M",
+  "serviceId": "MAT_PO_RECEIPT",
+  "serviceName": "PO Material Receipt Inspection",
+  "templateName": "Material_Receipt_Template_v1",
+  "qapFilePath": "/qap/templates/material_receipt_qap.pdf",
+  "header": {
+    "poNumber": "PO1001",
+    "vendorName": "ABC Suppliers"
+  },
+  "details": [
+    {
+      "detailId": "ITEM-1",
+      "poItemNo": "001",
+      "itemDescription": "Laptop",
+      "quantity": 10
+    },
+    {
+      "detailId": "ITEM-2",
+      "poItemNo": "002",
+      "itemDescription": "Monitor",
+      "quantity": 10
+    },
+    {
+      "detailId": "ITEM-3",
+      "poItemNo": "003",
+      "itemDescription": "Keyboard",
+      "quantity": 10
+    }
+  ],
+  "attachments": [
+    {
+      "attachmentId": "ATT-2026-001",
+      "jobNo": "ERP-JOB-2026-5001",
+      "fileName": "motor_specifications.pdf",
+      "mimeType": "application/pdf",
+      "fileSize": 245760,
+      "uploadedAt": "2026-12-04T05:30:00.000Z"
+    }
+  ],
+  "created_at": "2026-12-04T05:30:10.000Z",
+  "source": "VERISURE_ANGULAR17_FORM",
+  "status": "COMPLETED"
 }

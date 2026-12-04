@@ -1,152 +1,226 @@
 {
-  "Manufacturing QC": [
+  "departments": [
     {
-      "name": "lotNo",
-      "label": "Lot No",
-      "type": "text",
-      "placeholder": "Enter Lot No"
+      "departmentId": 4,
+      "departmentName": "Manufacturing QC",
+      "departmentCode": "E",
+      "inspectionType": "Manufacturing QC",
+      "services": [
+        {
+          "serviceId": "MFG_QC",
+          "serviceName": "Manufacturing QC Inspection",
+          "templateName": "Manufacturing_QC_Template_v1",
+          "qapFilePath": "/qap/templates/manufacturing_qc_qap.pdf",
+          "headerFields": [
+            {
+              "name": "lotNo",
+              "label": "Lot No",
+              "type": "text",
+              "placeholder": "Enter Lot No"
+            },
+            {
+              "name": "partNo",
+              "label": "Part No",
+              "type": "text",
+              "placeholder": "Enter Part No"
+            },
+            {
+              "name": "partDescription",
+              "label": "Part Description",
+              "type": "text",
+              "placeholder": "Enter Part Description"
+            },
+            {
+              "name": "factoryLocation",
+              "label": "Factory Location",
+              "type": "select",
+              "options": ["Banglore", "Mumbai"],
+              "placeholder": "Select Factory Location"
+            }
+          ],
+          "detailFields": []
+        }
+      ]
     },
     {
-      "name": "partNo",
-      "label": "Part No",
-      "type": "text",
-      "placeholder": "Enter Part No"
+      "departmentId": 3,
+      "departmentName": "Equipment Maintenance",
+      "departmentCode": "H",
+      "inspectionType": "Equipment Maintenance",
+      "services": [
+        {
+          "serviceId": "EQ_MAINT",
+          "serviceName": "Equipment Maintenance Inspection",
+          "templateName": "Equipment_Maintenance_Template_v1",
+          "qapFilePath": "/qap/templates/equipment_maintenance_qap.pdf",
+          "headerFields": [
+            {
+              "name": "equipmentName",
+              "label": "Equipment Name",
+              "type": "text",
+              "placeholder": "Enter Equipment Name"
+            },
+            {
+              "name": "serialNo",
+              "label": "Serial No",
+              "type": "text",
+              "placeholder": "Enter Serial No"
+            },
+            {
+              "name": "defectDescription",
+              "label": "Defect Description",
+              "type": "text",
+              "placeholder": "Enter Defect Description"
+            },
+            {
+              "name": "maintenanceType",
+              "label": "Maintenance Type",
+              "type": "select",
+              "options": ["Annual Maintenance", "Repair"],
+              "placeholder": "Select Maintenance Type"
+            }
+          ],
+          "detailFields": []
+        }
+      ]
     },
     {
-      "name": "partDescription",
-      "label": "Part Description",
-      "type": "text",
-      "placeholder": "Enter Part Description"
+      "departmentId": 2,
+      "departmentName": "Marine Survey",
+      "departmentCode": "L",
+      "inspectionType": "Marine Survey",
+      "services": [
+        {
+          "serviceId": "MARINE_SURVEY",
+          "serviceName": "Marine Survey Inspection",
+          "templateName": "Marine_Survey_Template_v1",
+          "qapFilePath": "/qap/templates/marine_survey_qap.pdf",
+          "headerFields": [
+            {
+              "name": "vesselName",
+              "label": "Vessel Name",
+              "type": "text",
+              "placeholder": "Enter Vessel Name"
+            },
+            {
+              "name": "surveyType",
+              "label": "Survey Type",
+              "type": "select",
+              "options": ["Annual Survey", "Hull Condition Monitoring"],
+              "placeholder": "Select Survey Type"
+            },
+            {
+              "name": "surveyNo",
+              "label": "Survey No",
+              "type": "text",
+              "placeholder": "Enter Survey No"
+            },
+            {
+              "name": "surveyDateEnd",
+              "label": "Survey Date End",
+              "type": "date",
+              "placeholder": "Select date"
+            },
+            {
+              "name": "surveyLocation",
+              "label": "Survey Location",
+              "type": "text",
+              "placeholder": "Enter Survey Location"
+            },
+            {
+              "name": "surveyorName",
+              "label": "Surveyor Name",
+              "type": "text",
+              "placeholder": "Enter Surveyor Name"
+            }
+          ],
+          "detailFields": []
+        }
+      ]
     },
     {
-      "name": "factoryLocation",
-      "label": "Factory Location",
-      "type": "select",
-      "options": ["Banglore", "Mumbai"],
-      "placeholder": "Select Factory Location"
-    }
-  ],
-  "Equipment Maintenance": [
-    {
-      "name": "equipmentName",
-      "label": "Equipment Name",
-      "type": "text",
-      "placeholder": "Enter Equipment Name"
+      "departmentId": 5,
+      "departmentName": "Wind Turbine",
+      "departmentCode": "W",
+      "inspectionType": "Wind Turbine",
+      "services": [
+        {
+          "serviceId": "WIND_TURBINE",
+          "serviceName": "Wind Turbine Inspection",
+          "templateName": "Wind_Turbine_Template_v1",
+          "qapFilePath": "/qap/templates/wind_turbine_qap.pdf",
+          "headerFields": [
+            {
+              "name": "turbineId",
+              "label": "Turbine ID",
+              "type": "text",
+              "placeholder": "Enter Turbine ID"
+            },
+            {
+              "name": "turbineLocation",
+              "label": "Turbine Location",
+              "type": "text",
+              "placeholder": "Enter Turbine Location"
+            }
+          ],
+          "detailFields": []
+        }
+      ]
     },
     {
-      "name": "serialNo",
-      "label": "Serial No",
-      "type": "text",
-      "placeholder": "Enter Serial No"
-    },
-    {
-      "name": "defectDescription",
-      "label": "Defect Description",
-      "type": "text",
-      "placeholder": "Enter Defect Description"
-    },
-    {
-      "name": "maintenanceType",
-      "label": "Maintenance Type",
-      "type": "select",
-      "options": ["Annual Maintenance", "Repair"],
-      "placeholder": "Select Maintenance Type"
-    }
-  ],
-  "Marine Survey": [
-    {
-      "name": "vesselName",
-      "label": "Vessel Name",
-      "type": "text",
-      "placeholder": "Enter Vessel Name"
-    },
-    {
-      "name": "surveyType",
-      "label": "Survey Type",
-      "type": "select",
-      "options": ["Annual Survey", "Hull Condition Monitoring"],
-      "placeholder": "Select Survey Type"
-    },
-    {
-      "name": "surveyNo",
-      "label": "Survey No",
-      "type": "text",
-      "placeholder": "Enter Survey No"
-    },
-    {
-      "name": "surveyDateEnd",
-      "label": "Survey Date End",
-      "type": "date",
-      "placeholder": "Select date"
-    },
-    {
-      "name": "surveyLocation",
-      "label": "Survey Location",
-      "type": "text",
-      "placeholder": "Enter Survey Location"
-    },
-    {
-      "name": "surveyorName",
-      "label": "Surveyor Name",
-      "type": "text",
-      "placeholder": "Enter Surveyor Name"
-    }
-  ],
-  "Wind Turbine": [
-    {
-      "name": "turbineId",
-      "label": "Turbine ID",
-      "type": "text",
-      "placeholder": "Enter Turbine ID"
-    },
-    {
-      "name": "turbineLocation",
-      "label": "Turbine Location",
-      "type": "text",
-      "placeholder": "Enter Turbine Location"
-    }
-  ],
-  "Material Receipt": [
-    {
-      "name": "supplierName",
-      "label": "Supplier Name",
-      "type": "text",
-      "placeholder": "Enter Supplier Name",
-      "required": true
-    },
-    {
-      "name": "purchaseOrder",
-      "label": "Purchase Order",
-      "type": "text",
-      "placeholder": "Enter Purchase Order"
-    }
-  ],
-  "Pipeline Integrity": [
-    {
-      "name": "pipelineSectionId",
-      "label": "Pipeline Section ID",
-      "type": "text",
-      "placeholder": "Enter Section ID (e.g., SEC-104)",
-      "required": true
-    },
-    {
-      "name": "pressurePsi",
-      "label": "Operating Pressure (PSI)",
-      "type": "number",
-      "placeholder": "Enter PSI rating",
-      "required": true
-    },
-    {
-      "name": "pipelineMaterial",
-      "label": "Pipeline Material",
-      "type": "select",
-      "options": ["Carbon Steel", "Cast Iron", "HDPE"],
-      "placeholder": "Select Material"
-    },
-    {
-      "name": "cathodicProtectionActive",
-      "label": "Cathodic Protection Active",
-      "type": "checkbox"
+      "departmentId": 6,
+      "departmentName": "Material Inspection",
+      "departmentCode": "M",
+      "inspectionType": "Material Receipt",
+      "services": [
+        {
+          "serviceId": "MAT_PO_RECEIPT",
+          "serviceName": "PO Material Receipt Inspection",
+          "templateName": "Material_Receipt_Template_v1",
+          "qapFilePath": "/qap/templates/material_receipt_qap.pdf",
+          "minDetailRows": 1,
+          "headerFields": [
+            {
+              "name": "poNumber",
+              "label": "PO Number",
+              "type": "text",
+              "placeholder": "Enter PO Number",
+              "required": true
+            },
+            {
+              "name": "vendorName",
+              "label": "Vendor Name",
+              "type": "text",
+              "placeholder": "Enter Vendor Name",
+              "required": true
+            }
+          ],
+          "detailFields": [
+            {
+              "name": "poItemNo",
+              "label": "PO Item Number",
+              "type": "text",
+              "placeholder": "e.g. 001",
+              "required": true
+            },
+            {
+              "name": "itemDescription",
+              "label": "Item Description",
+              "type": "text",
+              "placeholder": "Enter Item Description",
+              "required": true
+            },
+            {
+              "name": "quantity",
+              "label": "Quantity",
+              "type": "number",
+              "min": 1,
+              "placeholder": "Enter Quantity",
+              "required": true
+            }
+          ]
+        }
+      ]
     }
   ]
 }

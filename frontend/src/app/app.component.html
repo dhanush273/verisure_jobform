@@ -11,7 +11,6 @@
 
   <!-- 2. Secondary Sidebar Navigation (White) -->
   <aside class="nav-sidebar">
-    <!-- Brand Header -->
     <div class="sidebar-brand">
       <img src="assets/verisure-logo.svg" alt="VeriSure Logo" class="brand-logo-img">
       <div class="brand-text">
@@ -20,7 +19,6 @@
       </div>
     </div>
 
-    <!-- Navigation Menu -->
     <ul class="sidebar-menu">
       <li class="menu-item active">
         <button type="button">
@@ -48,12 +46,10 @@
       </div>
 
       <div class="header-actions">
-        <!-- ERP Simulation Button -->
         <button type="button" class="erp-action-pill primary" (click)="simulateErpData()" title="Simulate ERP Job Details">
           <span>⚡</span> Simulate ERP Data
         </button>
-        <!-- VeriSure Help Button -->
-        <button type="button" class="help-pill-btn" (click)="showToast('Select an inspection type and complete required fields.', 'ℹ️')">
+        <button type="button" class="help-pill-btn" (click)="showToast('Select a department & service template and complete required fields.', 'ℹ️')">
           <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2.5" fill="none">
             <circle cx="12" cy="12" r="10"></circle>
             <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
@@ -68,236 +64,380 @@
     <div class="form-container">
       <form [formGroup]="jobForm" (ngSubmit)="onSubmit()" novalidate>
 
-        <div class="job-form-grid">
-          
-          <!-- Row 1: Job No & Job Description -->
-          <div class="form-group">
-            <label class="form-label" for="jobNo">
-              <span class="required-asterisk">*</span>Job No
-            </label>
-            <input
-              type="text"
-              id="jobNo"
-              formControlName="jobNo"
-              class="form-input"
-              placeholder="Enter job number"
-              required
-            />
+        <!-- Standard Job Information -->
+        <div class="section-card">
+          <div class="section-header">
+            <h3 class="section-title">Standard Job Information</h3>
+            @if (currentService) {
+              <span class="template-badge">Template: <strong>{{ currentService.templateName }}</strong></span>
+            }
           </div>
 
-          <div class="form-group">
-            <label class="form-label" for="jobDescription">
-              <span class="required-asterisk">*</span>Job Description
-            </label>
-            <input
-              type="text"
-              id="jobDescription"
-              formControlName="jobDescription"
-              class="form-input"
-              placeholder="Enter job description"
-              required
-            />
-          </div>
+          <div class="job-form-grid">
+            <div class="form-group">
+              <label class="form-label" for="jobNo">
+                <span class="required-asterisk">*</span>Job No
+              </label>
+              <input
+                type="text"
+                id="jobNo"
+                formControlName="jobNo"
+                class="form-input"
+                placeholder="Enter job number"
+                required
+              />
+            </div>
 
-          <!-- Row 2: Inspection Agency & Inspection Type -->
-          <div class="form-group">
-            <label class="form-label" for="inspectionAgency">
-              <span class="required-asterisk">*</span>Inspection Agency
-            </label>
-            <div class="select-wrapper">
+            <div class="form-group">
+              <label class="form-label" for="jobDescription">
+                <span class="required-asterisk">*</span>Job Description
+              </label>
+              <input
+                type="text"
+                id="jobDescription"
+                formControlName="jobDescription"
+                class="form-input"
+                placeholder="Enter job description"
+                required
+              />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="inspectionType">
+                <span class="required-asterisk">*</span>Department
+              </label>
+              <div class="select-wrapper">
+                <select id="inspectionType" formControlName="inspectionType" class="form-select" required>
+                  @for (type of inspectionTypes; track type) {
+                    <option [value]="type">{{ type }}</option>
+                  }
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="serviceId">
+                <span class="required-asterisk">*</span>Service / Template
+              </label>
+              <div class="select-wrapper">
+                <select id="serviceId" formControlName="serviceId" class="form-select">
+                  @for (svc of availableServices; track svc.serviceId) {
+                    <option [value]="svc.serviceId">{{ svc.serviceName }}</option>
+                  }
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="inspectionAgency">
+                <span class="required-asterisk">*</span>Inspection Agency
+              </label>
               <input
                 type="text"
                 id="inspectionAgency"
                 formControlName="inspectionAgency"
-                class="form-select"
+                class="form-input"
                 placeholder="Enter Inspection Agency"
                 required
                 autocomplete="off"
               />
             </div>
-          </div>
 
-          <div class="form-group">
-            <label class="form-label" for="inspectionType">
-              <span class="required-asterisk">*</span>Inspection Type
-            </label>
-            <div class="select-wrapper">
-              <select id="inspectionType" formControlName="inspectionType" class="form-select" required>
-                @for (type of inspectionTypes; track type) {
-                  <option [value]="type">{{ type }}</option>
-                }
-              </select>
-            </div>
-          </div>
-
-          <!-- Row 3: Inspection Start Date & Remarks -->
-          <div class="form-group">
-            <label class="form-label" for="inspectionStartDate">
-              <span class="required-asterisk">*</span>Inspection Start Date
-            </label>
-            <div class="date-input-wrapper">
-              <input
-                type="date"
-                id="inspectionStartDate"
-                formControlName="inspectionStartDate"
-                class="form-input"
-                placeholder="Select date"
-                required
-              />
-              <div class="date-icon">
-                <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none">
-                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-                  <line x1="16" y1="2" x2="16" y2="6"></line>
-                  <line x1="8" y1="2" x2="8" y2="6"></line>
-                  <line x1="3" y1="10" x2="21" y2="10"></line>
-                </svg>
+            <div class="form-group">
+              <label class="form-label" for="inspectionStartDate">
+                <span class="required-asterisk">*</span>Inspection Start Date
+              </label>
+              <div class="date-input-wrapper">
+                <input
+                  type="date"
+                  id="inspectionStartDate"
+                  formControlName="inspectionStartDate"
+                  class="form-input"
+                  placeholder="Select date"
+                  required
+                />
+                <div class="date-icon">
+                  <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none">
+                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                    <line x1="16" y1="2" x2="16" y2="6"></line>
+                    <line x1="8" y1="2" x2="8" y2="6"></line>
+                    <line x1="3" y1="10" x2="21" y2="10"></line>
+                  </svg>
+                </div>
               </div>
             </div>
-          </div>
 
-          <div class="form-group">
-            <label class="form-label" for="remarks">
-              <span class="required-asterisk">*</span>Remarks
-            </label>
+            <div class="form-group">
+              <label class="form-label" for="inspectionStage">
+                <span class="required-asterisk">*</span>Inspection Stage
+              </label>
+              <div class="select-wrapper">
+                <select id="inspectionStage" formControlName="inspectionStage" class="form-select" required>
+                  <option value="" disabled selected>Select Inspection Stage</option>
+                  @for (stage of inspectionStages; track stage) {
+                    <option [value]="stage">{{ stage }}</option>
+                  }
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="level">
+                <span class="required-asterisk">*</span>Level
+              </label>
+              <div class="select-wrapper">
+                <select id="level" formControlName="level" class="form-select" required>
+                  <option value="" disabled selected>Select Level</option>
+                  @for (lvl of inspectionLevels; track lvl) {
+                    <option [value]="lvl">{{ lvl }}</option>
+                  }
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group col-span-2">
+              <label class="form-label" for="remarks">
+                <span class="required-asterisk">*</span>Remarks
+              </label>
+              <input
+                type="text"
+                id="remarks"
+                formControlName="remarks"
+                class="form-input"
+                placeholder="QC Remark"
+                required
+              />
+            </div>
+          </div>
+        </div>
+
+        <!-- Job Details: Header Information -->
+        @if (currentHeaderFields.length > 0) {
+          <div class="section-card" formGroupName="headerDetails">
+            <div class="section-header">
+              <h3 class="section-title">Job Details — Header Information</h3>
+            </div>
+
+            <div class="dynamic-fields-container">
+              @for (field of currentHeaderFields; track field.name) {
+                <div class="form-group" [class.col-span-2]="field.type === 'textarea'">
+                  <label class="form-label" [for]="'hdr_' + field.name">
+                    @if (isFieldRequired(field)) {
+                      <span class="required-asterisk">*</span>
+                    }
+                    {{ field.label }}
+                  </label>
+
+                  @switch (field.type) {
+                    @case ('date') {
+                      <div class="date-input-wrapper">
+                        <input
+                          type="date"
+                          [id]="'hdr_' + field.name"
+                          [formControlName]="field.name"
+                          class="form-input"
+                          [class.highlight-error]="isHeaderFieldInvalid(field.name)"
+                        />
+                        <div class="date-icon">
+                          <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none">
+                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                            <line x1="16" y1="2" x2="16" y2="6"></line>
+                            <line x1="8" y1="2" x2="8" y2="6"></line>
+                            <line x1="3" y1="10" x2="21" y2="10"></line>
+                          </svg>
+                        </div>
+                      </div>
+                    }
+
+                    @case ('select') {
+                      <div class="select-wrapper">
+                        <select
+                          [id]="'hdr_' + field.name"
+                          [formControlName]="field.name"
+                          class="form-select"
+                          [class.highlight-error]="isHeaderFieldInvalid(field.name)"
+                        >
+                          <option value="" disabled>{{ field.placeholder || ('Select ' + field.label) }}</option>
+                          @for (opt of getOptions(field); track opt.value) {
+                            <option [value]="opt.value">{{ opt.label }}</option>
+                          }
+                        </select>
+                      </div>
+                    }
+
+                    @case ('textarea') {
+                      <textarea
+                        [id]="'hdr_' + field.name"
+                        [formControlName]="field.name"
+                        class="form-textarea"
+                        [placeholder]="field.placeholder || ('Enter ' + field.label)"
+                        rows="3"
+                        [class.highlight-error]="isHeaderFieldInvalid(field.name)"
+                      ></textarea>
+                    }
+
+                    @case ('checkbox') {
+                      <div class="checkbox-wrapper">
+                        <input
+                          type="checkbox"
+                          [id]="'hdr_' + field.name"
+                          [formControlName]="field.name"
+                          class="form-checkbox"
+                        />
+                        <label [for]="'hdr_' + field.name" class="checkbox-label-text">{{ field.placeholder || ('Enable ' + field.label) }}</label>
+                      </div>
+                    }
+
+                    @default {
+                      <input
+                        [type]="field.type || 'text'"
+                        [id]="'hdr_' + field.name"
+                        [formControlName]="field.name"
+                        class="form-input"
+                        [placeholder]="field.placeholder || ('Enter ' + field.label)"
+                        [attr.min]="field.min !== undefined ? field.min : null"
+                        [attr.max]="field.max !== undefined ? field.max : null"
+                        [class.highlight-error]="isHeaderFieldInvalid(field.name)"
+                      />
+                    }
+                  }
+
+                  @if (isHeaderFieldInvalid(field.name)) {
+                    <span class="field-error-msg">{{ getErrorMessage(field) }}</span>
+                  }
+                </div>
+              }
+            </div>
+          </div>
+        }
+
+        <!-- Job Details: Detail Information (Multiple Records) -->
+        @if (supportsDetailRecords) {
+          <div class="section-card" formArrayName="detailRecords">
+            <div class="section-header">
+              <h3 class="section-title">Job Details — Detail Information</h3>
+              <button type="button" class="btn-add-detail" (click)="addDetailRecord()">
+                + Add Item
+              </button>
+            </div>
+
+            <div class="detail-records-list">
+              @for (rowGroup of detailRecordGroups; track rowGroup; let i = $index) {
+                <div class="detail-row-card" [formGroupName]="i">
+                  <div class="detail-row-header">
+                    <span class="detail-row-badge">Item #{{ i + 1 }}</span>
+                    <button
+                      type="button"
+                      class="row-action-btn danger"
+                      (click)="removeDetailRecord(i)"
+                      [disabled]="detailRecords.length <= (currentService?.minDetailRows ?? 0)"
+                    >
+                      Remove
+                    </button>
+                  </div>
+
+                  <div class="detail-row-grid">
+                    @for (field of currentDetailFields; track field.name) {
+                      <div class="form-group">
+                        <label class="form-label" [for]="'det_' + i + '_' + field.name">
+                          @if (isFieldRequired(field)) {
+                            <span class="required-asterisk">*</span>
+                          }
+                          {{ field.label }}
+                        </label>
+
+                        @switch (field.type) {
+                          @case ('select') {
+                            <div class="select-wrapper">
+                              <select
+                                [id]="'det_' + i + '_' + field.name"
+                                [formControlName]="field.name"
+                                class="form-select"
+                                [class.highlight-error]="isDetailFieldInvalid(i, field.name)"
+                              >
+                                <option value="" disabled>{{ field.placeholder || ('Select ' + field.label) }}</option>
+                                @for (opt of getOptions(field); track opt.value) {
+                                  <option [value]="opt.value">{{ opt.label }}</option>
+                                }
+                              </select>
+                            </div>
+                          }
+
+                          @case ('date') {
+                            <input
+                              type="date"
+                              [id]="'det_' + i + '_' + field.name"
+                              [formControlName]="field.name"
+                              class="form-input"
+                              [class.highlight-error]="isDetailFieldInvalid(i, field.name)"
+                            />
+                          }
+
+                          @default {
+                            <input
+                              [type]="field.type || 'text'"
+                              [id]="'det_' + i + '_' + field.name"
+                              [formControlName]="field.name"
+                              class="form-input"
+                              [placeholder]="field.placeholder || ('Enter ' + field.label)"
+                              [attr.min]="field.min !== undefined ? field.min : null"
+                              [attr.max]="field.max !== undefined ? field.max : null"
+                              [class.highlight-error]="isDetailFieldInvalid(i, field.name)"
+                            />
+                          }
+                        }
+
+                        @if (isDetailFieldInvalid(i, field.name)) {
+                          <span class="field-error-msg">{{ getErrorMessage(field, i) }}</span>
+                        }
+                      </div>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        }
+
+        <!-- Job-Level Reference Documents / Attachments -->
+        <div class="section-card">
+          <div class="section-header">
+            <h3 class="section-title">Job-Level Attachments / References</h3>
+            <button type="button" class="btn-add-detail" (click)="fileInput.click()">
+              + Upload Files
+            </button>
             <input
-              type="text"
-              id="remarks"
-              formControlName="remarks"
-              class="form-input"
-              placeholder="QC Remark"
-              required
+              #fileInput
+              type="file"
+              multiple
+              class="hidden-file-input"
+              accept=".pdf,.png,.jpg,.jpeg,.dwg,.dxf,.xlsx,.xls,.docx,.doc,.csv,.txt"
+              (change)="onFilesSelected($event)"
             />
           </div>
 
-          <!-- Row 4: Inspection Stage & Level -->
-          <div class="form-group">
-            <label class="form-label" for="inspectionStage">
-              <span class="required-asterisk">*</span>Inspection Stage
-            </label>
-            <div class="select-wrapper">
-              <select id="inspectionStage" formControlName="inspectionStage" class="form-select" required>
-                <option value="" disabled selected>Select Inspection Stage</option>
-                @for (stage of inspectionStages; track stage) {
-                  <option [value]="stage">{{ stage }}</option>
-                }
-              </select>
+          @if (jobAttachments.length === 0) {
+            <p class="attachment-hint">No reference documents attached yet (e.g., motor specs, engine specs, RPM details, tolerance documents, technical drawings).</p>
+          } @else {
+            <div class="attachment-list">
+              @for (att of jobAttachments; track att.attachmentId; let idx = $index) {
+                <div class="attachment-item">
+                  <div>
+                    <div class="attachment-name">{{ att.fileName }}</div>
+                    <div class="attachment-meta">{{ formatFileSize(att.fileSize) }}</div>
+                  </div>
+                  <button type="button" class="row-action-btn danger" (click)="removeAttachment(idx)">Remove</button>
+                </div>
+              }
             </div>
-          </div>
+          }
+        </div>
 
-          <div class="form-group">
-            <label class="form-label" for="level">
-              <span class="required-asterisk">*</span>Level
-            </label>
-            <div class="select-wrapper">
-              <select id="level" formControlName="level" class="form-select" required>
-                <option value="" disabled selected>Select Level</option>
-                @for (lvl of inspectionLevels; track lvl) {
-                  <option [value]="lvl">{{ lvl }}</option>
-                }
-              </select>
-            </div>
-          </div>
-
-          <!-- Dynamic Additional Job Fields (Driven by config.json) -->
-          <div class="dynamic-fields-container">
-            @for (field of visibleAdditionalFields; track field.name) {
-              <div class="form-group" [class.col-span-2]="field.type === 'textarea'">
-                <label class="form-label" [for]="field.name">
-                  @if (isFieldRequired(field)) {
-                    <span class="required-asterisk">*</span>
-                  }
-                  {{ field.label }}
-                </label>
-
-                @switch (field.type) {
-                  @case ('date') {
-                    <div class="date-input-wrapper">
-                      <input
-                        type="date"
-                        [id]="field.name"
-                        [formControlName]="field.name"
-                        class="form-input"
-                        [class.highlight-error]="isFieldInvalid(field.name)"
-                      />
-                      <div class="date-icon">
-                        <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none">
-                          <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-                          <line x1="16" y1="2" x2="16" y2="6"></line>
-                          <line x1="8" y1="2" x2="8" y2="6"></line>
-                          <line x1="3" y1="10" x2="21" y2="10"></line>
-                        </svg>
-                      </div>
-                    </div>
-                  }
-
-                  @case ('select') {
-                    <div class="select-wrapper">
-                      <select
-                        [id]="field.name"
-                        [formControlName]="field.name"
-                        class="form-select"
-                        [class.highlight-error]="isFieldInvalid(field.name)"
-                      >
-                        <option value="" disabled selected>{{ field.placeholder || ('Select ' + field.label) }}</option>
-                        @for (opt of getOptions(field); track opt.value) {
-                          <option [value]="opt.value">{{ opt.label }}</option>
-                        }
-                      </select>
-                    </div>
-                  }
-
-                  @case ('textarea') {
-                    <textarea
-                      [id]="field.name"
-                      [formControlName]="field.name"
-                      class="form-textarea"
-                      [placeholder]="field.placeholder || ('Enter ' + field.label)"
-                      rows="3"
-                      [class.highlight-error]="isFieldInvalid(field.name)"
-                    ></textarea>
-                  }
-
-                  @case ('checkbox') {
-                    <div class="checkbox-wrapper">
-                      <input
-                        type="checkbox"
-                        [id]="field.name"
-                        [formControlName]="field.name"
-                        class="form-checkbox"
-                      />
-                      <label [for]="field.name" class="checkbox-label-text">{{ field.placeholder || ('Enable ' + field.label) }}</label>
-                    </div>
-                  }
-
-                  @default {
-                    <input
-                      [type]="field.type || 'text'"
-                      [id]="field.name"
-                      [formControlName]="field.name"
-                      class="form-input"
-                      [placeholder]="field.placeholder || ('Enter ' + field.label)"
-                      [attr.min]="field.min !== undefined ? field.min : null"
-                      [attr.max]="field.max !== undefined ? field.max : null"
-                      [class.highlight-error]="isFieldInvalid(field.name)"
-                    />
-                  }
-                }
-
-                <!-- Validation error message -->
-                @if (isFieldInvalid(field.name)) {
-                  <span class="field-error-msg">{{ getErrorMessage(field) }}</span>
-                }
-              </div>
-            }
-          </div>
-
-          <!-- Add Job Submit Button -->
-          <div class="form-actions">
-            <button type="submit" id="btnAddJob" class="btn-add-job" [disabled]="isSubmitting">
-              {{ isSubmitting ? 'Saving Job...' : 'Add Job' }}
-            </button>
-          </div>
-
+        <!-- Add Job Submit Button -->
+        <div class="form-actions">
+          <button type="submit" id="btnAddJob" class="btn-add-job" [disabled]="isSubmitting">
+            {{ isSubmitting ? 'Saving Job...' : 'Add Job' }}
+          </button>
         </div>
 
       </form>

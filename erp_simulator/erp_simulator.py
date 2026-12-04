@@ -336,17 +336,52 @@ def generate_simulated_erp_job(
 
     elif selected_type == "Material Receipt":
         sample = random.choice(MATERIAL_DATA)
+        po_items = [
+            {"detailId": "ITEM-1", "poItemNo": "001", "itemDescription": "Laptop", "quantity": 10},
+            {"detailId": "ITEM-2", "poItemNo": "002", "itemDescription": "Monitor", "quantity": 10},
+            {"detailId": "ITEM-3", "poItemNo": "003", "itemDescription": "Keyboard", "quantity": 10},
+        ]
+        header_data = {
+            "poNumber": sample["po"],
+            "vendorName": sample["supplier"],
+        }
         base_job.update(
             {
                 "job_description": sample["desc"],
                 "jobDescription": sample["desc"],
                 "remarks": sample["remark"],
-                "supplier_name": sample["supplier"],
-                "supplierName": sample["supplier"],
-                "purchase_order": sample["po"],
-                "purchaseOrder": sample["po"],
+                "serviceId": "MAT_PO_RECEIPT",
+                "serviceName": "PO Material Receipt Inspection",
+                "header": header_data,
+                "details": po_items,
+                "attachments": [
+                    {
+                        "attachmentId": f"ATT-{seq}-1",
+                        "jobNo": job_num,
+                        "fileName": "motor_specifications.pdf",
+                        "mimeType": "application/pdf",
+                        "fileSize": 184320,
+                    }
+                ],
             }
         )
+
+    if "header" not in base_job:
+        skip_keys = {
+            "job_no", "jobNo", "job_description", "jobDescription",
+            "inspection_agency", "inspectionAgency", "inspection_type", "inspectionType",
+            "inspection_start_date", "inspectionStartDate", "remarks",
+            "inspection_stage", "inspectionStage", "level",
+            "department_id", "departmentId", "department_name", "departmentName",
+            "department_code", "template_name", "templateName",
+            "qap_file_path", "qapFilePath", "source", "created_at", "status",
+        }
+        base_job["header"] = {
+            k: v for k, v in base_job.items()
+            if k not in skip_keys and "_" not in k
+        }
+        base_job["details"] = []
+        base_job["attachments"] = []
 
     return base_job
 
