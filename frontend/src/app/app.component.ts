@@ -487,7 +487,15 @@ export class AppComponent implements OnInit, OnDestroy {
 
     this.isSubmitting = true;
     this.jobService.saveJob(payload).subscribe({
-      next: () => {
+      next: (res) => {
+        if (res?.status === 'saved_locally') {
+          this.isSubmitting = false;
+          this.showToast(
+            `Failed to save on server (${res.error || 'Connection error'}). Saved locally only.`,
+            '⚠️'
+          );
+          return;
+        }
         if (this.jobAttachments.length > 0) {
           this.jobService.uploadJobAttachments(payload.jobNo, this.jobAttachments).subscribe({
             next: () => this.handleSaveComplete(payload.jobNo),
@@ -500,7 +508,7 @@ export class AppComponent implements OnInit, OnDestroy {
       error: (err) => {
         this.isSubmitting = false;
         console.error('Save job error', err);
-        this.showToast('Job saved locally', 'ℹ️');
+        this.showToast('Failed to submit job to server.', '⚠️');
       }
     });
   }

@@ -19,7 +19,7 @@ import {
   providedIn: 'root'
 })
 export class JobService {
-  private readonly apiUrl = 'https://192.168.5.157:8000/api';
+  private readonly apiUrl = '/api';
   private readonly storageKey = 'verisure_jobs_json';
   private readonly attachmentsStorageKey = 'verisure_job_attachments_json';
   private jobsSubject = new BehaviorSubject<InspectionJob[]>([]);
@@ -259,10 +259,12 @@ export class JobService {
     return this.http.post<ApiResponse>(`${this.apiUrl}/jobs`, job).pipe(
       catchError(err => {
         console.error('Backend POST error:', err);
+        const errorMsg = err?.error?.detail || err?.error?.error || err?.message || 'Unable to reach server';
         return of({
           status: 'saved_locally',
           job_no: job.jobNo,
-          total_jobs: updated.length
+          total_jobs: updated.length,
+          error: errorMsg
         });
       })
     );

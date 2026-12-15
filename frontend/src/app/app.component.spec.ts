@@ -195,4 +195,32 @@ describe('AppComponent - Department Templates, Header/Detail Records & Job Attac
 
     expect(uploadSpy).toHaveBeenCalledWith('JOB-PO-1001', jasmine.any(Array));
   });
+
+  it('should not open success modal when backend save falls back to saved_locally', () => {
+    spyOn(jobService, 'saveJob').and.returnValue(
+      of({ status: 'saved_locally', job_no: 'JOB-FAIL-1', error: 'Connection timed out' })
+    );
+
+    component.jobForm.patchValue({
+      jobNo: 'JOB-FAIL-1',
+      jobDescription: 'Wind Turbine Check',
+      inspectionAgency: 'DNV GL',
+      inspectionStartDate: '2026-12-15',
+      remarks: 'Test failure handling',
+      inspectionStage: 'Stage 1',
+      level: 'Level 1'
+    });
+    component.headerDetailsGroup.patchValue({
+      lotNo: 'LOT-101',
+      factoryLocation: 'Banglore'
+    });
+
+    expect(component.jobForm.valid).toBeTrue();
+    component.onSubmit();
+
+    expect(component.isSubmitting).toBeFalse();
+    expect(component.isSuccessModalOpen).toBeFalse();
+    expect(component.toast.show).toBeTrue();
+    expect(component.toast.message).toContain('Failed to save on server');
+  });
 });

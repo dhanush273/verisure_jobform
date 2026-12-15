@@ -12,7 +12,20 @@ CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
 PROJECT_ROOT = os.path.abspath(os.path.join(CURRENT_DIR, ".."))
 sys.path.insert(0, PROJECT_ROOT)
 
-DEFAULT_API_URL = "https://192.168.5.157:8000/api/jobs/"
+PROXY_CONFIG_PATH = os.path.join(PROJECT_ROOT, "frontend", "proxy.conf.json")
+
+
+def load_default_api_url(proxy_config_path: str = PROXY_CONFIG_PATH) -> str:
+    """Load the backend base URL from frontend/proxy.conf.json so it lives in one place."""
+    with open(proxy_config_path, "r", encoding="utf-8") as f:
+        proxy_cfg = json.load(f)
+    target = proxy_cfg.get("/api", {}).get("target", "").rstrip("/")
+    if not target:
+        raise ValueError(f"Missing '/api.target' in {proxy_config_path}")
+    return f"{target}/api/jobs/"
+
+
+DEFAULT_API_URL = load_default_api_url()
 DEFAULT_JSON_PATH = os.path.join(PROJECT_ROOT, "data", "erp_jobs.json")
 DEFAULT_INSPECTION_PATH = os.path.join(PROJECT_ROOT, "data", "inspection.json")
 
